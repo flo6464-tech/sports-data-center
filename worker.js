@@ -118,6 +118,22 @@ async function scores(env) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    // Collecte automatique des scores toutes les 15 minutes.
+    // Les cotes restent à la demande pour préserver le quota fournisseur.
+    ctx.waitUntil((async () => {
+      try {
+        await scores(env);
+        if (env.DB) {
+          await env.DB.prepare(
+            "DELETE FROM snapshots WHERE julianday(fetched_at) < julianday('now', '-30 days')"
+          ).run();
+        }
+      } catch (error) {
+        console.error("Scheduled collection error:", error);
+      }
+    })());
+  },
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(request.url);
