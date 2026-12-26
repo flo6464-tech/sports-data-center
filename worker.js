@@ -42,6 +42,63 @@ async function recordSnapshot(env, kind, payload) {
   }
 }
 
+const COVERAGE = [
+  { id:"football", sport:"Football", scores:"partiel", competitions:["Premier League","Ligue 1"], source:"ESPN public scoreboard", detail:"Scores/calendrier de deux compétitions uniquement; endpoint non documenté, droits de redistribution à vérifier." },
+  { id:"basket", sport:"Basket-ball", scores:"partiel", competitions:["NBA"], source:"ESPN public scoreboard", detail:"Scores NBA; pas de couverture générale des ligues ni de statistiques avancées." },
+  { id:"hockey", sport:"Hockey sur glace", scores:"partiel", competitions:["NHL"], source:"ESPN public scoreboard", detail:"Scores NHL uniquement; autres ligues non connectées." },
+  { id:"baseball", sport:"Baseball", scores:"partiel", competitions:["MLB"], source:"MLB Stats API", detail:"Calendrier et scores MLB; statistiques détaillées non exposées dans ce collecteur." },
+  { id:"biathlon", sport:"Biathlon", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"boxe", sport:"Boxe", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"cyclisme", sport:"Cyclisme", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"footballamericain", sport:"Football américain", scores:"partiel", competitions:["NFL"], source:"ESPN public scoreboard", detail:"Scores NFL uniquement; NCAA et autres compétitions non connectées." },
+  { id:"f1", sport:"Formule 1", scores:"historique", competitions:["Championnat du monde"], source:"Jolpica F1 API", detail:"Dernier Grand Prix terminé uniquement; aucun chronométrage live ni télémétrie." },
+  { id:"golf", sport:"Golf", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"handball", sport:"Handball", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"mma", sport:"MMA", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"rugby", sport:"Rugby XIII / XV", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé; XIII et XV restent à distinguer dans les données." },
+  { id:"ski", sport:"Ski alpin", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"snooker", sport:"Snooker", scores:"indisponible", competitions:[], source:null, detail:"API publique identifiée mais accès conditionné à un identifiant X-Requested-By approuvé." },
+  { id:"speedway", sport:"Speedway", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
+  { id:"tennis", sport:"Tennis", scores:"partiel", competitions:["ATP","WTA"], source:"ESPN public scoreboard", detail:"Scores ATP/WTA; couverture des tournois et statistiques non exhaustive, endpoint non documenté." },
+  { id:"volley", sport:"Volley-ball", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." }
+].map(item => ({ ...item, standings:"indisponible", athlete_stats:"indisponible", injuries:"indisponible", bookmaker_odds:"indisponible" }));
+
+async function coverage(env) {
+  const payload = {
+    generated_at: now(),
+    timezone: "America/Martinique",
+    total_sports: COVERAGE.length,
+    connected_score_sports: COVERAGE.filter(x => x.scores === "partiel").length,
+    historical_only_sports: COVERAGE.filter(x => x.scores === "historique").length,
+    sports: COVERAGE,
+    global_limits: [
+      "Aucun flux de blessures ou d'absences médicales n'est connecté.",
+      "Aucun classement général ni profil/statistique athlète normalisé n'est alimenté par ce Worker.",
+      "Aucune cote Betclic ou Winamax n'est connectée.",
+      "Les cotes The Odds API restent limitées aux marchés h2h NBA/MLB et aux opérateurs disponibles dans la région US.",
+      "Les flux ESPN sont non documentés et leur droit de redistribution n'est pas établi par ce projet."
+    ]
+  };
+  return json(payload, 200, { "Cache-Control": "public, max-age=300" });
+}
+
+async function history(url, env) {
+  if (!env.DB) return json({ error: "Base D1 non configurée." }, 503);
+  const kind = url.searchParams.get("kind") || "scores";
+  if (!["scores", "odds"].includes(kind)) return json({ error: "Type d'historique invalide." }, 400);
+  const rawLimit = Number(url.searchParams.get("limit") || 20);
+  if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 100) return json({ error: "La limite doit être comprise entre 1 et 100." }, 400);
+  const result = await env.DB.prepare(
+    "SELECT id, kind, fetched_at, payload_json FROM snapshots WHERE kind = ? ORDER BY fetched_at DESC LIMIT ?"
+  ).bind(kind, rawLimit).all();
+  const snapshots = (result.results || []).map(row => {
+    let payload;
+    try { payload = JSON.parse(row.payload_json); } catch { payload = null; }
+    return { id: row.id, kind: row.kind, fetched_at: row.fetched_at, payload };
+  });
+  return json({ kind, count: snapshots.length, snapshots }, 200, { "Cache-Control": "no-store" });
+}
+
 async function odds(env) {
   if (!env.THE_ODDS_API_KEY) return json({ error: "Secret THE_ODDS_API_KEY absent côté Worker." }, 503);
   const sports = ["basketball_nba", "baseball_mlb"];
@@ -199,11 +256,11 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB });
+        return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history"] });
       }
-      if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env);
+      if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env);\n      if (url.pathname === "/api/coverage" && request.method === "GET") return await coverage(env);\n      if (url.pathname === "/api/history" && request.method === "GET") return await history(url, env);
       if (url.pathname === "/api/scores" && request.method === "GET") return await scores(env);
-      if (url.pathname === "/" && request.method === "GET") return json({ service: "Sports Data Center API", routes: ["/api/health", "/api/scores", "/api/odds"] });
+      if (url.pathname === "/" && request.method === "GET") return json({ service: "Sports Data Center API", routes: ["/api/health", "/api/scores", "/api/odds", "/api/coverage", "/api/history"] });
       return json({ error: "Route introuvable" }, 404);
     } catch (error) {
       console.error("Worker error:", error);

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sports Data Center — V10</title>
+<title>Sports Data Center — V11</title>
 <style>
 :root{--bg:#090d18;--panel:#131b2d;--panel2:#1a2540;--line:#293650;--txt:#f4f7ff;--muted:#9aa8c2;--cyan:#63d5e8;--green:#55d69a;--amber:#ffc86b;--red:#ff8585}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#080b14 65%);color:var(--txt);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -15,7 +15,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="brand">SPORTS DATA CENTER</div><h1>Le centre de contrôle sportif</h1><p class="sub">Résultats · Performances · Classements · Disponibilité des athlètes</p></div><div class="status">● V10 — DIRECT & COTES</div></div></header>
+<header><div class="top"><div><div class="brand">SPORTS DATA CENTER</div><h1>Le centre de contrôle sportif</h1><p class="sub">Résultats · Performances · Classements · Disponibilité des athlètes</p></div><div class="status">● V11 — COUVERTURE VÉRIFIABLE</div></div></header>
 <main>
 <div class="notice"><b>État honnête du projet :</b> prototype multi-sports partageable, pas encore un service de données complet. Quelques flux publics expérimentaux sont proposés ; leur disponibilité, leur fraîcheur et leurs droits de réutilisation doivent être validés avant publication. Les tableaux non alimentés restent vides : aucune statistique fictive n'est présentée comme réelle.</div>
 <nav id="tabs">
@@ -186,6 +186,19 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
   <h2>Registre des sources par discipline</h2>
   <p class="muted">Pistes documentaires à vérifier avant toute collecte automatisée. « Source officielle » désigne un point de départ institutionnel, pas une autorisation générale de republication. Les flux privés, pages protégées et endpoints non documentés ne sont pas exploités.</p>
   <div class="tablewrap"><table><thead><tr><th>Sport</th><th>Source prioritaire à intégrer</th><th>Données envisageables</th><th>Statut dans cette version</th></tr></thead><tbody id="sourceRegister"></tbody></table></div>
+ </div>
+ <div class="section card" id="liveCoveragePanel">
+  <div class="top"><div><h2>Couverture réellement connectée</h2><p class="muted">Données renvoyées par le Worker, et non simple catalogue des 18 sports.</p></div><button class="action" id="refreshCoverage">Actualiser la couverture</button></div>
+  <div class="grid">
+   <div class="card"><div class="k">Disciplines avec scores partiels</div><div class="v" id="coverageConnected">—</div></div>
+   <div class="card"><div class="k">Discipline historique uniquement</div><div class="v" id="coverageHistorical">—</div></div>
+   <div class="card"><div class="k">Blessures automatisées</div><div class="v">0</div></div>
+   <div class="card"><div class="k">Cotes Betclic / Winamax</div><div class="v">0</div></div>
+  </div>
+  <p class="muted" id="coverageUpdated">Couverture non chargée.</p>
+  <div class="tablewrap"><table style="min-width:900px"><thead><tr><th>Discipline</th><th>Scores</th><th>Compétitions</th><th>Source</th><th>Limites</th><th>Classements</th><th>Stats athlètes</th><th>Blessures</th><th>Cotes bookmakers</th></tr></thead><tbody id="coverageRows"><tr><td colspan="9" class="muted">Chargement…</td></tr></tbody></table></div>
+  <div class="toolbar"><button class="action" id="loadHistory">Charger les 20 derniers snapshots D1</button><span class="muted" id="historyStatus">Historique non chargé.</span></div>
+  <div class="tablewrap"><table><thead><tr><th>Collecte</th><th>Type</th><th>Événements</th><th>Source</th></tr></thead><tbody id="historyRows"><tr><td colspan="4" class="muted">Aucun historique demandé.</td></tr></tbody></table></div>
  </div>
  <div class="section card">
   <h2>Ce qui est réellement automatisé</h2>
@@ -383,6 +396,29 @@ async function workerGet(path){
  const r=await fetch(b+path,{headers:{Accept:"application/json"}});
  const j=await r.json();if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);return j;
 }
+async function loadCoverage(){
+ const body=document.getElementById("coverageRows");if(!body)return;
+ body.innerHTML='<tr><td colspan="9" class="muted">Chargement…</td></tr>';
+ try{
+  const data=await workerGet("/api/coverage");
+  document.getElementById("coverageConnected").textContent=data.connected_score_sports;
+  document.getElementById("coverageHistorical").textContent=data.historical_only_sports;
+  document.getElementById("coverageUpdated").textContent="Mis à jour le "+formatMartiniqueDateTime(data.generated_at)+" · "+data.total_sports+" disciplines recensées";
+  const label={partiel:"Partiel",historique:"Historique",indisponible:"Non connecté"};
+  body.innerHTML=(data.sports||[]).map(s=>'<tr><td><b>'+escapeHTML(s.sport)+'</b></td><td><span class="pill '+(s.scores==="indisponible"?"off":"warn")+'">'+(label[s.scores]||s.scores)+'</span></td><td>'+escapeHTML((s.competitions||[]).join(", ")||"—")+'</td><td>'+escapeHTML(s.source||"Aucune")+'</td><td>'+escapeHTML(s.detail)+'</td><td>Non connecté</td><td>Non connecté</td><td>Non connecté</td><td>Non connecté</td></tr>').join("");
+ }catch(e){body.innerHTML='<tr><td colspan="9" class="muted">'+escapeHTML(e.message)+'</td></tr>';document.getElementById("coverageUpdated").textContent="Impossible de charger le registre depuis le Worker.";}
+}
+document.getElementById("refreshCoverage")?.addEventListener("click",loadCoverage);
+async function loadHistory(){
+ const status=document.getElementById("historyStatus"),body=document.getElementById("historyRows");status.textContent="Lecture de D1…";
+ try{
+  const data=await workerGet("/api/history?kind=scores&limit=20");
+  body.innerHTML=(data.snapshots||[]).map(s=>{const p=s.payload||{},events=p.events||[];return '<tr><td>'+escapeHTML(formatMartiniqueDateTime(s.fetched_at))+'</td><td>'+escapeHTML(s.kind)+'</td><td>'+events.length+'</td><td>'+escapeHTML(p.provider||"—")+'</td></tr>';}).join("")||'<tr><td colspan="4" class="muted">Aucun snapshot de scores dans D1.</td></tr>';
+  status.textContent=data.count+" snapshot(s) récupéré(s) depuis D1.";
+ }catch(e){status.textContent="Historique indisponible : "+e.message;}
+}
+document.getElementById("loadHistory")?.addEventListener("click",loadHistory);
+
 document.getElementById("loadServerOdds").addEventListener("click",async()=>{
  const b=workerBase();if(!b){apiStatus.textContent="Configure d’abord l’URL du Worker.";return;}
  apiStatus.textContent="Récupération des marchés NBA / MLB…";
@@ -489,6 +525,7 @@ document.getElementById("downloadSchema").onclick=()=>{
  const blob=new Blob([JSON.stringify(example,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="modele-sports-data-center.json";a.click();URL.revokeObjectURL(url);
 };
 renderDatabase();
+loadCoverage();
 </script>
 </body>
 </html>

@@ -11,13 +11,29 @@ Ce dépôt contient l'interface web, le Worker Cloudflare, le schéma D1 et la c
 - Les snapshots sont enregistrés dans D1 quand le binding `DB` fonctionne. Un déclencheur Cloudflare Cron est configuré toutes les 15 minutes pour collecter les scores ; les cotes restent à la demande.
 - Le quota réellement disponible est celui retourné par les en-têtes du fournisseur ; il dépend du forfait et des appels.
 
+## API exposée par le Worker
+
+- `GET /api/health` : état du service, présence du secret de cotes et du binding D1.
+- `GET /api/scores` : collecte des tableaux de scores disponibles (ESPN expérimental, MLB Stats API et dernier Grand Prix via Jolpica).
+- `GET /api/odds` : cotes NBA/MLB du fournisseur The Odds API, marché vainqueur, région US uniquement. Pas de Betclic/Winamax.
+- `GET /api/coverage` : registre machine-readable des 18 disciplines, avec distinction entre scores partiels, résultat historique et absence de flux; indique aussi les domaines non connectés (classements, statistiques athlètes, blessures et cotes bookmakers).
+- `GET /api/history?kind=scores&limit=20` : derniers snapshots D1 (types autorisés `scores` et `odds`, limite de 1 à 100). Nécessite le binding D1.
+
+## État de couverture détaillé
+
+Le registre `/api/coverage` est la référence utilisée par l'interface V11. Il indique actuellement six disciplines avec des scores partiels (football : Premier League/Ligue 1; basket : NBA; hockey : NHL; baseball : MLB; football américain : NFL; tennis : ATP/WTA) et une discipline en données historiques seulement (F1 : dernier Grand Prix terminé). Les onze autres disciplines n'ont pas de collecte automatisée validée. Les scores ESPN reposent sur des endpoints non documentés et les droits de redistribution ne sont pas établis par le projet. La couverture ne doit donc pas être présentée comme un service complet ou garanti.
+
+Aucun flux de blessures, d'absences médicales, de classements complets ou de statistiques athlètes n'est connecté. Aucune blessure n'est déduite d'une non-participation. Aucune cote Betclic ou Winamax n'est fournie. L'interface affiche ces limites explicitement au lieu de créer des données de démonstration.
+
+Les snapshots bruts `scores` et `odds` peuvent être relus via `/api/history`; cela n'en fait pas une base sportive normalisée : il n'existe pas encore de tables dédiées aux équipes, athlètes, classements, statistiques ou blessures.
+
 ## Déploiement Cloudflare Worker
 
 1. Importer `worker.js`, `wrangler.toml` et `schema.sql` dans le dépôt GitHub existant (remplacer les versions présentes).
 2. Dans Cloudflare > Workers & Pages > `sports-data-center-api` > Settings > Variables and Secrets, conserver le secret `THE_ODDS_API_KEY` déjà configuré. Ne jamais le mettre dans GitHub ni dans `index.html`.
 3. Vérifier le binding D1 `DB` vers la base `sports-data-center`.
 4. Déployer le Worker (la configuration inclut un Cron `*/15 * * * *`, soit toutes les 15 minutes). Vérifier `https://sports-data-center-api.flo6464.workers.dev/api/health`.
-5. Vérifier ensuite `/api/scores` et `/api/odds`.
+5. Vérifier ensuite `/api/health`, `/api/scores`, `/api/odds` et `/api/coverage`.\n6. Vérifier `/api/history?kind=scores&limit=5` après qu'au moins une collecte a été enregistrée.
 
 ## Déploiement de l'interface avec Cloudflare Pages
 
