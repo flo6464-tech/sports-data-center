@@ -283,7 +283,7 @@ function renderToday(){
  });
  document.getElementById("eventCount").textContent=new Set(rows.map(r=>r.event)).size;
  document.getElementById("marketCount").textContent=rows.length;
- document.getElementById("lastSync").textContent=importedEvents.length?new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Martinique"}):"—";
+ document.getElementById("lastSync").textContent=importedEvents.length?formatMartiniqueTime(new Date()):"—";
  document.getElementById("todayRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.time)}</td><td>${escapeHTML(r.sport)} · ${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td>${escapeHTML(r.market)}</td><td>${escapeHTML(r.selection)}</td><td><b>${r.odds.toFixed(2)}</b></td><td>${escapeHTML(r.source)}</td><td>${escapeHTML(r.status)}</td></tr>`).join(""):'<tr><td colspan="8" class="muted">Aucun marché correspondant reçu. Aucun événement ou aucune cote n’est inventé.</td></tr>';
 }
 document.getElementById("todayDate").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZone:"America/Martinique"});
@@ -303,6 +303,24 @@ const feedSpecs=[
 ];
 
 function espnEvents(j){return (j?.events||[]).map(e=>{const c=e.competitions?.[0],cs=c?.competitors||[],a=cs.find(x=>x.homeAway==="away"),h=cs.find(x=>x.homeAway==="home");return {competition:e.league?.name||j.leagues?.[0]?.name||"Compétition",event:`${a?.team?.displayName||"—"} – ${h?.team?.displayName||"—"}`,score:a?.score!=null?`${a.score} – ${h?.score}`:"—",state:c?.status?.type?.detail||c?.status?.type?.name||"À venir"};});}
+const MARTINIQUE_TZ="America/Martinique";
+function formatMartiniqueDateTime(value){
+ const d=new Date(value);
+ if(!value||Number.isNaN(d.getTime()))return "—";
+ return d.toLocaleString("fr-FR",{timeZone:MARTINIQUE_TZ,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).replace(" "," à ");
+}
+function formatMartiniqueTime(value){
+ const d=new Date(value);
+ if(!value||Number.isNaN(d.getTime()))return "—";
+ return d.toLocaleTimeString("fr-FR",{timeZone:MARTINIQUE_TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+}
+function displayEventState(row){
+ const start=row.start_time?new Date(row.start_time):null;
+ if(start&&!Number.isNaN(start.getTime())&&start.getTime()>Date.now())return formatMartiniqueDateTime(row.start_time);
+ const state=String(row.state||"À venir");
+ const translations={"In Progress":"En cours","Scheduled":"À venir","Final":"Terminé","Postponed":"Reporté","Canceled":"Annulé","Delayed":"Retardé","Halftime":"Mi-temps","End of Period":"Fin de période"};
+ return translations[state]||state;
+}
 let liveCache=[];
 async function refreshLive(){
  const btn=document.getElementById("refreshLive");
@@ -318,7 +336,7 @@ async function refreshLive(){
   document.getElementById("feedCount").textContent=(data.feeds||[]).length;
   document.getElementById("liveEventCount").textContent=rows.length;
   document.getElementById("liveErrorCount").textContent=(data.feeds||[]).filter(x=>!x.ok).length;
-  document.getElementById("liveUpdated").textContent="Collecté à "+new Date(data.fetched_at).toLocaleTimeString("fr-FR",{timeZone:"America/Martinique"})+" · Martinique";
+  document.getElementById("liveUpdated").textContent="Collecté à "+formatMartiniqueDateTime(data.fetched_at)+" · Martinique";
   document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.sport)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td><b>${escapeHTML(r.score)}</b></td><td>${escapeHTML(r.state)}</td><td>${escapeHTML(r.source)} · ${escapeHTML(data.fetched_at)}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement retourné pour ce filtre. Cela ne signifie pas qu’aucun match n’existe.</td></tr>';
   document.getElementById("feedRows").innerHTML=(data.feeds||[]).map(x=>`<tr><td>${escapeHTML(x.provider||"Source")}</td><td>${escapeHTML(x.competition||x.sport)}</td><td><span class="pill ${x.ok?"":"warn"}">${x.ok?"OK":"Erreur"}</span></td><td>${escapeHTML(x.ok?`${x.events} événement(s) · ${x.cached?"cache":"source interrogée"}`:x.error)}</td></tr>`).join("");
  }catch(err){
