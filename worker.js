@@ -107,12 +107,42 @@ async function scores(env) {
       const { response, cached } = await cachedFetch(url, 60);
       const rows = parseEspn(await response.json(), sport, league);
       events.push(...rows);
-      feeds.push({ sport, competition: league, ok: true, cached, events: rows.length });
+      feeds.push({ sport, competition: league, provider: "ESPN public scoreboard", ok: true, cached, events: rows.length });
     } catch (error) {
-      feeds.push({ sport, competition: league, ok: false, error: error.message });
+      feeds.push({ sport, competition: league, provider: "ESPN public scoreboard", ok: false, error: error.message });
     }
   }
-  const payload = { fetched_at: now(), date, timezone: "America/Martinique", provider: "ESPN public scoreboards", events, feeds };
+
+  // MLB Stats API : calendrier et scores officiels de la ligue.
+  try {
+    const mlbUrl = new URL("https://statsapi.mlb.com/api/v1/schedule");
+    mlbUrl.searchParams.set("sportId", "1");
+    mlbUrl.searchParams.set("date", `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`);
+    mlbUrl.searchParams.set("hydrate", "team,linescore");
+    const { response, cached } = await cachedFetch(mlbUrl.toString(), 60);
+    const data = await response.json();
+    const rows = (data.dates || []).flatMap((day) => (day.games || []).map((game) => {
+      const away = game.teams?.away;
+      const home = game.teams?.home;
+      const hasScore = away?.score != null && home?.score != null;
+      return {
+        sport: "Baseball",
+        competition: game.league?.name || "MLB",
+        event: `${away?.team?.name || "—"} – ${home?.team?.name || "—"}`,
+        score: hasScore ? `${away.score} – ${home.score}` : "—",
+        state: game.status?.detailedState || "À venir",
+        source: "MLB Stats API",
+        event_id: game.gamePk ? String(game.gamePk) : null,
+        start_time: game.gameDate || null,
+      };
+    }));
+    events.push(...rows);
+    feeds.push({ sport: "Baseball", competition: "MLB", provider: "MLB Stats API", ok: true, cached, events: rows.length });
+  } catch (error) {
+    feeds.push({ sport: "Baseball", competition: "MLB", provider: "MLB Stats API", ok: false, error: error.message });
+  }
+
+  const payload = { fetched_at: now(), date, timezone: "America/Martinique", provider: "ESPN public scoreboards + MLB Stats API", events, feeds };
   await recordSnapshot(env, "scores", payload);
   return json(payload, 200, { "Cache-Control": "public, max-age=45" });
 }
