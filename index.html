@@ -101,7 +101,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
 
 <section id="today" class="hidden">
 <div class="top"><div><div class="brand">CENTRE DES MARCHÉS</div><h2>Paris disponibles aujourd’hui</h2><p class="sub">Vue filtrée sur les événements et marchés effectivement proposés par les sources connectées.</p></div><span class="tag" id="todayDate"></span></div>
-<div class="notice"><b>État actuel :</b> les cotes gratuites intégrables sont limitées. Le connecteur The Odds API proposé ici couvre uniquement NBA et MLB, marchés vainqueur, bookmakers américains, quota et disponibilité selon le forfait actif chez le fournisseur. Les bookmakers renvoyés ici sont américains ; ce flux ne fournit pas Betclic ni Winamax. Les clés API restent côté serveur, jamais dans cette page.</div>
+<div class="notice"><b>État actuel :</b> les cotes gratuites intégrables sont limitées. Le Worker interroge The Odds API à la demande pour Premier League, Ligue 1, NBA, NHL, MLB et NFL, en demandant Betclic FR et Winamax FR sur le marché vainqueur. La réponse dépend du forfait actif, de la disponibilité des événements et des bookmakers effectivement renvoyés. L'interface n'affiche aucune cote si le fournisseur n'en retourne pas. Les clés API restent côté serveur.</div>
 <div class="section card">
  <h3>Connexion au collecteur public</h3>
  <p class="muted">Après déploiement du Worker Cloudflare fourni avec le projet, colle ici son URL publique. Aucun secret ne doit être saisi dans ce champ.</p>
@@ -208,7 +208,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
    <li><b>NHL, NBA, NFL et Premier League :</b> tableaux de scores ESPN publics non documentés, couverture limitée aux ligues sélectionnées.</li>
    <li><b>Autres sports :</b> pas de flux live intégré à ce stade. Import possible dans la base centralisée.</li>
   </ul>
-  <p class="muted">Aucune connexion Betclic ou Winamax n'est incluse. Les cotes doivent venir d'un flux dont l'accès et la redistribution sont autorisés, ou d'un import fourni par l'utilisateur. Les absences sont enregistrées uniquement si la source les confirme explicitement.</p>
+  <p class="muted">Le Worker demande actuellement les cotes Betclic FR et Winamax FR via The Odds API pour six compétitions (Premier League, Ligue 1, NBA, NHL, MLB et NFL). Cela ne garantit pas de résultat : le fournisseur peut ne renvoyer aucun événement, bookmaker ou marché selon le forfait et la disponibilité. Les absences sont enregistrées uniquement si une source les confirme explicitement.</p>
  </div>
 <div class="section card">
   <h2>Architecture retenue pour rester à 0 €</h2>
@@ -258,9 +258,9 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
   </div>
   <div class="section card">
     <h2>Paris Betclic / Winamax</h2>
-    <p>Un agrégateur documente la présence de Betclic FR et Winamax FR dans son catalogue. Cela ne prouve ni gratuité, ni accès sans clé, ni autorisation de redistribution. L’API publique de Betclic repérée dans des projets tiers n’est pas une API développeur officiellement documentée; je ne la branche donc pas comme dépendance fiable. Winamax n’expose pas de portail API développeur public documenté.</p>
+    <p>The Odds API documente Betclic FR et Winamax FR dans son catalogue de bookmakers français. Le Worker les demande explicitement, mais cela ne prouve ni que le forfait actif autorise toutes les compétitions, ni que des cotes soient disponibles à chaque appel. Les quotas et erreurs renvoyés par le fournisseur restent déterminants.</p>
     <p><a href="https://the-odds-api.com/sports-odds-data/bookmaker-apis.html" target="_blank" rel="noopener">Liste des bookmakers de The Odds API ↗</a></p>
-    <p><b>Décision :</b> la page « Paris du jour » reste vide tant qu’un flux autorisé n’est pas connecté. Aucun scraping de compte privé et aucune cote inventée. L’import JSON manuel reste disponible.</p>
+    <p><b>Décision :</b> la page « Paris du jour » n'affiche que les cotes effectivement renvoyées par The Odds API; si aucun résultat n'est disponible, elle reste vide. Aucun scraping de compte privé et aucune cote inventée. L’import JSON manuel reste disponible.</p>
   </div>
   <div class="section card">
     <h2>Ordre de développement réaliste</h2>
