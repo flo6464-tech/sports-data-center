@@ -109,7 +109,7 @@ async function sportEvents(url,env){
  const isoDay=d=>d.toISOString().slice(0,10);
  const from=url.searchParams.get("from")||isoDay(today);
  const to=url.searchParams.get("to")||isoDay(new Date(today.getTime()+7*86400000));
- const validDate=s=>/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s;
+ const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s;
  if(!validDate(from)||!validDate(to)||from>to)return json({error:"Dates invalides. Format attendu : AAAA-MM-JJ, avec from antérieur ou égal à to."},400);
  const earliest=isoDay(new Date(today.getTime()-7*86400000));
  const latest=isoDay(new Date(today.getTime()+30*86400000));
