@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sports Data Center — V12</title>
+<title>Sports Data Center — V13</title>
 <style>
 :root{--bg:#090d18;--panel:#131b2d;--panel2:#1a2540;--line:#293650;--txt:#f4f7ff;--muted:#9aa8c2;--cyan:#63d5e8;--green:#55d69a;--amber:#ffc86b;--red:#ff8585}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#080b14 65%);color:var(--txt);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -15,7 +15,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="brand">SPORTS DATA CENTER</div><h1>Le centre de contrôle sportif</h1><p class="sub">Résultats · Performances · Classements · Disponibilité des athlètes</p></div><div class="status">● V12 — CONNECTEURS MULTI-SPORTS</div></div></header>
+<header><div class="top"><div><div class="brand">SPORTS DATA CENTER</div><h1>Le centre de contrôle sportif</h1><p class="sub">Résultats · Performances · Classements · Disponibilité des athlètes</p></div><div class="status">● V13 — CALENDRIERS MULTI-SPORTS</div></div></header>
 <main>
 <div class="notice"><b>État honnête du projet :</b> prototype multi-sports partageable, pas encore un service de données complet. Quelques flux publics expérimentaux sont proposés ; leur disponibilité, leur fraîcheur et leurs droits de réutilisation doivent être validés avant publication. Les tableaux non alimentés restent vides : aucune statistique fictive n'est présentée comme réelle.</div>
 <nav id="tabs">
@@ -66,8 +66,8 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
 
 <section id="live" class="hidden">
  <div class="section card">
-  <div class="top"><div><h2>Collecteur de données publiques</h2><p class="muted">Scores publics sélectionnés et données d’odds via le Worker sécurisé ; chaque sport non connecté reste explicitement indisponible.</p></div><button class="action" id="refreshLive">↻ Actualiser les sources</button></div>
-  <div class="toolbar"><label for="liveSport">Discipline</label><select id="liveSport"><option value="all">Toutes les sources connectées</option><option value="football">Football</option><option value="basket">Basket-ball</option><option value="hockey">Hockey sur glace</option><option value="baseball">Baseball</option><option value="footballamericain">Football américain</option><option value="f1">Formule 1</option><option value="tennis">Tennis</option><option value="rugby">Rugby XIII / XV</option><option value="boxing">Boxe</option><option value="cycling">Cyclisme</option><option value="volleyball">Volley-ball</option><option value="handball">Handball</option></select><span class="tag" id="liveUpdated">Jamais actualisé</span></div>
+  <div class="top"><div><h2>Collecteur de données publiques</h2><p class="muted">Scores publics sélectionnés et données d’odds via le Worker sécurisé ; chaque sport non connecté reste explicitement indisponible.</p></div><div class="toolbar"><button class="action" id="refreshLive">↻ Actualiser les scores</button><button class="action" id="loadMultiSportEvents">Charger le calendrier du sport sélectionné</button></div></div>
+  <div class="toolbar"><label for="liveSport">Discipline</label><select id="liveSport"><option value="all">Toutes les sources connectées</option><option value="football">Football</option><option value="basket">Basket-ball</option><option value="hockey">Hockey sur glace</option><option value="baseball">Baseball</option><option value="footballamericain">Football américain</option><option value="f1">Formule 1</option><option value="tennis">Tennis</option><option value="rugby">Rugby XIII / XV</option><option value="boxing">Boxe</option><option value="cycling">Cyclisme</option><option value="volley">Volley-ball</option><option value="handball">Handball</option></select><span class="tag" id="liveUpdated">Jamais actualisé</span></div>
   <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
    <div class="card"><div class="k">Flux interrogés</div><div class="v" id="feedCount">0</div></div>
    <div class="card"><div class="k">Événements reçus</div><div class="v" id="liveEventCount">0</div></div>
@@ -359,7 +359,38 @@ async function refreshLive(){
  }
  btn.disabled=false;btn.textContent="↻ Actualiser les sources";
 }
+
 document.getElementById("refreshLive").addEventListener("click",refreshLive);
+const se24SportLabels={football:"Football",basket:"Basket-ball",hockey:"Hockey sur glace",volley:"Volley-ball",rugby:"Rugby XIII / XV",handball:"Handball",baseball:"Baseball",footballamericain:"Football américain"};
+document.getElementById("loadMultiSportEvents").addEventListener("click",async()=>{
+ const sport=document.getElementById("liveSport").value;
+ const status=document.getElementById("liveUpdated"),button=document.getElementById("loadMultiSportEvents");
+ if(!se24SportLabels[sport]){
+  status.textContent="SportsEvents24 ne couvre pas ce sport. Choisis l’une des 8 disciplines prises en charge.";
+  return;
+ }
+ button.disabled=true;button.textContent="Chargement…";status.textContent="Interrogation SportsEvents24 · "+se24SportLabels[sport];
+ try{
+  const data=await workerGet("/api/events?sport="+encodeURIComponent(sport)+"&country=FR");
+  const rows=data.events||[];
+  liveCache=rows;
+  document.getElementById("feedCount").textContent="1";
+  document.getElementById("liveEventCount").textContent=rows.length;
+  document.getElementById("liveErrorCount").textContent="0";
+  status.textContent="SportsEvents24 · "+formatMartiniqueDateTime(data.fetched_at)+(data.cached?" · cache 6 h":" · source interrogée");
+  document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>'<tr><td>'+escapeHTML(r.sport)+'</td><td>'+escapeHTML(r.competition)+'</td><td>'+escapeHTML(r.event)+'</td><td><b>'+escapeHTML(r.score)+'</b></td><td>'+escapeHTML(displayEventState(r))+'</td><td>'+escapeHTML(r.source)+' · '+escapeHTML(formatMartiniqueDateTime(data.fetched_at))+'</td></tr>').join(""):'<tr><td colspan="6" class="muted">Aucun événement renvoyé pour '+escapeHTML(se24SportLabels[sport])+' en France sur la période demandée. Ce résultat vide ne signifie pas que le connecteur est en panne.</td></tr>';
+  const usage=data.usage||{};
+  const quotaText=usage.requestsRemaining!=null?usage.requestsRemaining+" requêtes restantes aujourd’hui · "+(usage.rowsRemaining??"—")+" lignes restantes ce mois-ci":"Quota non communiqué par le fournisseur";
+  const limits=(data.limitations||[]).join(" ");
+  document.getElementById("feedRows").innerHTML='<tr><td>SportsEvents24 (bêta)</td><td>'+escapeHTML(se24SportLabels[sport])+' · France · '+escapeHTML(data.from)+' → '+escapeHTML(data.to)+'</td><td><span class="pill">Réponse reçue</span></td><td>'+rows.length+' événement(s) · '+escapeHTML(quotaText)+' · '+escapeHTML(limits)+'</td></tr>';
+ }catch(error){
+  document.getElementById("liveErrorCount").textContent="1";
+  status.textContent="Échec SportsEvents24";
+  document.getElementById("liveRows").innerHTML='<tr><td colspan="6" class="muted">'+escapeHTML(error.message)+'</td></tr>';
+  document.getElementById("feedRows").innerHTML='<tr><td>SportsEvents24</td><td>'+escapeHTML(se24SportLabels[sport])+'</td><td><span class="pill off">Erreur</span></td><td>'+escapeHTML(error.message)+'</td></tr>';
+ }finally{button.disabled=false;button.textContent="Charger le calendrier du sport sélectionné";}
+});
+
 document.getElementById("liveSport").addEventListener("change",()=>{if(liveCache.length)refreshLive();});
 
 function show(key){
