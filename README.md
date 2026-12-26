@@ -34,3 +34,11 @@ Ce dépôt contient l'interface web, le Worker Cloudflare, le schéma D1 et la c
 - ESPN est non documenté ; vérifier les conditions d'utilisation avant redistribution publique ou usage commercial.
 - Ce pack ne contourne pas les accès Betclic/Winamax. Aucune API développeur publique documentée n'est configurée ici.
 - Une couverture complète et fiable des 18 sports ne peut pas être garantie gratuitement avec une seule API. Les sources doivent être validées sport par sport.
+
+
+## Extension multi-sport — décembre 2026
+
+- **Formule 1 :** ajout du dernier Grand Prix terminé via Jolpica F1 (API communautaire au format Ergast). Il s'agit d'un résultat historique récent, pas d'un chronométrage live ni d'une télémétrie en direct.
+- **Filtrage :** la discipline Formule 1 est sélectionnable dans le collecteur.
+- **Limites :** la couverture réelle dépend de la disponibilité de chaque source. Les flux ESPN sont non documentés ; MLB Stats API et Jolpica ont leurs propres conditions et limites. Vérifier les licences et les conditions d'utilisation avant toute redistribution ou usage commercial.
+- **Sports sans source active :** ne pas présenter le catalogue de 18 sports comme 18 flux opérationnels. Les disciplines non connectées restent à intégrer.
