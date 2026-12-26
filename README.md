@@ -1,36 +1,36 @@
-# Sports Data Center — V10 (public web app + API Worker)
+# Sports Data Center — pack de mise en ligne
 
-## Architecture
-- `index.html`: interface publique statique.
-- `worker.js`: API Cloudflare Worker. Les clés fournisseurs restent côté serveur.
-- `schema.sql`: table D1 pour snapshots.
-- `wrangler.toml`: configuration de départ.
+Ce dépôt contient l'interface web, le Worker Cloudflare, le schéma D1 et la configuration Wrangler.
 
-## Données disponibles dans le connecteur prêt à déployer
-- Scores : ESPN public scoreboards (NBA, NHL, NFL, Premier League). Endpoints non documentés, sans garantie de stabilité.
-- Cotes : The Odds API Free, NBA + MLB, marché h2h, bookmakers US, 25 requêtes/jour. Ce n'est PAS Betclic et ce n'est pas un flux couvrant les 18 sports.
-- Aucun flux blessure/absence n'est déduit des compositions ou des non-participations.
+## État réel de la couverture
 
-## Déploiement gratuit (Cloudflare)
-1. Créer un compte Cloudflare.
-2. Créer une base D1 `sports-data-center` et exécuter `schema.sql`.
-3. Récupérer l'identifiant D1 et le mettre dans `wrangler.toml`.
-4. Installer Wrangler localement : `npm install -g wrangler`, puis `wrangler login`.
-5. Depuis ce dossier : `wrangler d1 execute sports-data-center --remote --file=schema.sql`.
-6. Déployer l'API : `wrangler deploy`.
-7. Ajouter la clé The Odds API comme secret serveur : `wrangler secret put THE_ODDS_API_KEY`.
-8. Publier `index.html` sur Cloudflare Pages (Direct Upload ou dépôt Git).
-9. Dans l'onglet « Direct & cotes », saisir l'URL `https://<worker>.<account>.workers.dev` du Worker.
+- Catalogue de 18 disciplines dans l'interface.
+- Scores actuellement collectés via des tableaux de scores ESPN pour NBA, NHL, NFL et Premier League. Ces endpoints sont publics mais non documentés : ils peuvent changer et ne garantissent pas de droits de redistribution.
+- Cotes The Odds API : NBA et MLB, marché vainqueur (`h2h`), région US. Cela ne correspond pas à Betclic ni Winamax.
+- Les autres sports restent au catalogue mais ne sont pas alimentés automatiquement. Aucune blessure/absence n'est déduite d'une non-participation.
+- Les snapshots sont enregistrés dans D1 quand le binding `DB` fonctionne. Il n'y a pas de planificateur configuré dans ce pack : les collectes se déclenchent lors des appels API.
+- Le quota réellement disponible est celui retourné par les en-têtes du fournisseur ; il dépend du forfait et des appels.
 
-## Fournisseur de cotes
-Créer une clé gratuite sur https://theoddsapi.com/pricing puis l'enregistrer exclusivement comme secret du Worker. La formule gratuite affichée actuellement est limitée à 25 requêtes/jour, NBA + MLB, vainqueur (h2h), bookmakers US. Deux requêtes sont faites par rafraîchissement si le cache est expiré. Surveiller les en-têtes de quota.
+## Déploiement Cloudflare Worker
 
-## Betclic / Winamax
-Pas de connexion directe incluse : aucun accès public gratuit et documenté compatible n'a été validé. Ne pas scraper une session connectée. Pour ajouter ces opérateurs, il faudra un flux autorisé ou une source fournisseur qui les couvre et permet l'affichage public.
+1. Importer `worker.js`, `wrangler.toml` et `schema.sql` dans le dépôt GitHub existant (remplacer les versions présentes).
+2. Dans Cloudflare > Workers & Pages > `sports-data-center-api` > Settings > Variables and Secrets, conserver le secret `THE_ODDS_API_KEY` déjà configuré. Ne jamais le mettre dans GitHub ni dans `index.html`.
+3. Vérifier le binding D1 `DB` vers la base `sports-data-center`.
+4. Déployer le Worker. Vérifier `https://sports-data-center-api.flo6464.workers.dev/api/health`.
+5. Vérifier ensuite `/api/scores` et `/api/odds`.
 
-## Sécurité / publication
-- Ne jamais mettre `THE_ODDS_API_KEY` dans `index.html`, dans Git, ni dans un champ public du site.
-- Les routes sont en lecture seule et CORS ouvert pour une app publique.
-- Les données affichées doivent garder le fournisseur et l'heure de collecte.
-- Vérifier les conditions de réutilisation de chaque fournisseur avant mise en ligne.
-- Le niveau gratuit a des quotas ; un grand trafic public peut les dépasser.
+## Déploiement de l'interface avec Cloudflare Pages
+
+1. Créer un projet Pages connecté au dépôt `flo6464-tech/sports-data-center`.
+2. Framework preset : None. Build command : vide. Build output directory : `/` (ou `.` si l'interface Cloudflare l'exige).
+3. Déployer la branche `main`.
+4. L'interface préremplit déjà l'URL du Worker : `https://sports-data-center-api.flo6464.workers.dev`.
+5. Dans l'application publiée, ouvrir « Direct & cotes », puis lancer « Charger les scores » et « Charger les cotes ».
+
+## Sécurité et limites
+
+- Le secret Odds API reste côté Worker.
+- CORS est ouvert car le Worker sert une interface publique. Pour une exploitation à plus grande échelle, restreindre les origines au domaine Pages.
+- ESPN est non documenté ; vérifier les conditions d'utilisation avant redistribution publique ou usage commercial.
+- Ce pack ne contourne pas les accès Betclic/Winamax. Aucune API développeur publique documentée n'est configurée ici.
+- Une couverture complète et fiable des 18 sports ne peut pas être garantie gratuitement avec une seule API. Les sources doivent être validées sport par sport.

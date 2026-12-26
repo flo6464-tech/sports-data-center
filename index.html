@@ -101,7 +101,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
 
 <section id="today" class="hidden">
 <div class="top"><div><div class="brand">CENTRE DES MARCHÉS</div><h2>Paris disponibles aujourd’hui</h2><p class="sub">Vue filtrée sur les événements et marchés effectivement proposés par les sources connectées.</p></div><span class="tag" id="todayDate"></span></div>
-<div class="notice"><b>État actuel :</b> les cotes gratuites intégrables sont limitées. Le connecteur The Odds API proposé ici couvre uniquement NBA et MLB, marchés vainqueur, bookmakers américains, quota annoncé de 25 requêtes/jour. Il ne fournit pas Betclic. Les clés API restent côté serveur, jamais dans cette page.</div>
+<div class="notice"><b>État actuel :</b> les cotes gratuites intégrables sont limitées. Le connecteur The Odds API proposé ici couvre uniquement NBA et MLB, marchés vainqueur, bookmakers américains, quota et disponibilité selon le forfait actif chez le fournisseur. Les bookmakers renvoyés ici sont américains ; ce flux ne fournit pas Betclic ni Winamax. Les clés API restent côté serveur, jamais dans cette page.</div>
 <div class="section card">
  <h3>Connexion au collecteur public</h3>
  <p class="muted">Après déploiement du Worker Cloudflare fourni avec le projet, colle ici son URL publique. Aucun secret ne doit être saisi dans ce champ.</p>
@@ -261,7 +261,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
   </div>
 </section>
 
-<div class="foot">Sports Data Center · Prototype V5 · Projet indépendant, non affilié aux fédérations ou organisateurs.</div>
+<div class="foot">Sports Data Center · Version de travail · Projet indépendant, non affilié aux fédérations ou organisateurs.</div>
 </main>
 <script>
 const data={football:{tag:"FOOTBALL",title:"Football",desc:"Championnats nationaux, coupes, compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},basket:{tag:"BASKET-BALL",title:"Basket-ball",desc:"NBA, WNBA, EuroLeague et compétitions nationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},hockey:{tag:"HOCKEY SUR GLACE",title:"Hockey sur glace",desc:"NHL, ligues européennes et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},baseball:{tag:"BASEBALL",title:"Baseball",desc:"MLB et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},biathlon:{tag:"BIATHLON",title:"Biathlon",desc:"Coupe du monde, championnats et courses.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},boxe:{tag:"BOXE",title:"Boxe",desc:"Combats, catégories, palmarès et résultats.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},cyclisme:{tag:"CYCLISME",title:"Cyclisme",desc:"Courses par étapes, classiques et grands tours.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},footballamericain:{tag:"FOOTBALL AMÉRICAIN",title:"Football américain",desc:"NFL et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},f1:{tag:"FORMULE 1",title:"Formule 1",desc:"Grands Prix, qualifications, pilotes et constructeurs.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},golf:{tag:"GOLF",title:"Golf",desc:"PGA Tour, DP World Tour et tournois majeurs.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},handball:{tag:"HANDBALL",title:"Handball",desc:"Championnats, coupes et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},mma:{tag:"MMA",title:"MMA",desc:"UFC et autres organisations suivies.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},rugby:{tag:"RUGBY XIII / XV",title:"Rugby XIII / XV",desc:"Championnats et compétitions des deux codes.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},volley:{tag:"VOLLEY-BALL",title:"Volley-ball",desc:"Ligues nationales et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},
@@ -353,7 +353,7 @@ document.getElementById("search").addEventListener("input",e=>{const q=e.target.
 // V10 : appels au Worker public. Aucun secret fournisseur n'est conservé dans le navigateur.
 const apiBaseInput=document.getElementById("apiBase");
 const apiStatus=document.getElementById("serverStatus");
-const savedBase=localStorage.getItem("sdc_worker_url")||"";
+const savedBase=localStorage.getItem("sdc_worker_url")||"https://sports-data-center-api.flo6464.workers.dev";
 apiBaseInput.value=savedBase;
 function workerBase(){return apiBaseInput.value.trim().replace(/\/+$/,"");}
 document.getElementById("saveApiBase").addEventListener("click",()=>{
@@ -380,7 +380,7 @@ document.getElementById("loadServerOdds").addEventListener("click",async()=>{
    converted.push({sport:ev.sport_key==="basketball_nba"?"basket":"baseball",competition:ev.sport_title,start:ev.commence_time,event:`${ev.away_team} – ${ev.home_team}`,status:new Date(ev.commence_time)>new Date()?"prematch":"live",markets,source:"The Odds API",collected_at:data.fetched_at});
   }
   importedEvents=converted;renderToday();
-  apiStatus.textContent=`${converted.length} événement(s) reçu(s). Source : The Odds API. Quota gratuit : 25 requêtes/jour partagé NBA + MLB.`;
+  apiStatus.textContent=`${converted.length} événement(s) reçu(s). Source : The Odds API. Quota fournisseur : ${(data.quota||[]).map(q=>q.remaining).filter(Boolean).join(" / ")||"non communiqué"} requêtes restantes (valeur renvoyée par le fournisseur).`;
  }catch(e){apiStatus.textContent="Erreur cotes : "+e.message;}
 });
 document.getElementById("loadServerScores").addEventListener("click",async()=>{
@@ -396,8 +396,6 @@ document.getElementById("loadServerScores").addEventListener("click",async()=>{
  }catch(e){apiStatus.textContent="Erreur scores : "+e.message;}
 });
 
-</script>
-</body></html>
 // Base commune multi-sports : import explicite, sans données inventées.
 const sportMeta = [
  ["football","Football","Football / Soccer","LFP, UEFA, FIFA, fédérations nationales","Calendriers, résultats, classements, compositions, statistiques d'équipes"],
@@ -474,4 +472,6 @@ document.getElementById("downloadSchema").onclick=()=>{
  const blob=new Blob([JSON.stringify(example,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="modele-sports-data-center.json";a.click();URL.revokeObjectURL(url);
 };
 renderDatabase();
-
+</script>
+</body>
+</html>
