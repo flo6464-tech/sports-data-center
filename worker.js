@@ -74,8 +74,8 @@ async function coverage(env) {
     global_limits: [
       "Aucun flux de blessures ou d'absences médicales n'est connecté.",
       "Aucun classement général ni profil/statistique athlète normalisé n'est alimenté par ce Worker.",
-      "Aucune cote Betclic ou Winamax n'est connectée.",
-      "Les cotes The Odds API restent limitées aux marchés h2h NBA/MLB et aux opérateurs disponibles dans la région US.",
+      "The Odds API est interrogée à la demande pour Premier League, Ligue 1, NBA, NHL, MLB et NFL, en demandant Betclic FR et Winamax FR; les retours effectifs dépendent du forfait, du sport et des événements.",
+      "Une demande de cotes ne garantit pas qu'un bookmaker ou une rencontre soit retourné; seuls les résultats réellement fournis sont affichés.",
       "Les flux ESPN sont non documentés et leur droit de redistribution n'est pas établi par ce projet."
     ]
   };

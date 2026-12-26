@@ -1,85 +1,69 @@
-# Sports Data Center — pack de mise en ligne
+# Sports Data Center
 
-Ce dépôt contient l'interface web, le Worker Cloudflare, le schéma D1 et la configuration Wrangler.
+Application web publique multi-sports, interface statique, Worker Cloudflare et base D1. Objectif de coût des sources : 0 €/mois. La couverture est déclarée partielle lorsqu'une source ou un droit de réutilisation n'est pas validé.
 
-## État réel de la couverture
+## État réel des 18 disciplines
 
-- Catalogue de 18 disciplines dans l'interface.
-- Scores actuellement collectés via des tableaux ESPN pour NBA, NHL, NFL, Premier League, Ligue 1, ATP et WTA, ainsi que via la MLB Stats API pour le baseball. Les flux ESPN sont non documentés et expérimentaux ; ATP/WTA et Ligue 1 doivent être considérés comme des couvertures de scores, pas comme des statistiques complètes. Les endpoints ESPN sont publics mais non documentés ; les conditions de réutilisation des flux doivent être vérifiées avant redistribution.
-- Cotes The Odds API : NBA et MLB, marché vainqueur (`h2h`), région US. Cela ne correspond pas à Betclic ni Winamax.
-- Les autres sports restent au catalogue mais ne sont pas alimentés automatiquement. Le tennis est désormais filtrable dans « Données connectées ». Aucune blessure/absence n'est déduite d'une non-participation.
-- Les snapshots sont enregistrés dans D1 quand le binding `DB` fonctionne. Un déclencheur Cloudflare Cron est configuré toutes les 15 minutes pour collecter les scores ; les cotes restent à la demande.
-- Le quota réellement disponible est celui retourné par les en-têtes du fournisseur ; il dépend du forfait et des appels.
+- **Scores partiels via ESPN** : Premier League, Ligue 1, NBA, NHL, NFL, ATP et WTA. ESPN est un flux public non documenté; les droits de réutilisation/redistribution restent à vérifier.
+- **Baseball** : calendrier et scores MLB via MLB Stats API.
+- **Formule 1** : dernier Grand Prix terminé via Jolpica F1; ce n'est pas du live ni de la télémétrie.
+- **Calendriers et résultats publiés à la demande** : SportsEvents24 (bêta) pour football, basket, hockey, volley, rugby (sans distinction XIII/XV), handball, baseball et football américain. Ce connecteur ne garantit pas le live.
+- **Classements partiels** : NHL, MLB, pilotes F1 et constructeurs F1.
+- **Non alimentés automatiquement** : biathlon, boxe, cyclisme, golf, MMA, ski alpin, snooker et speedway; les autres disciplines ont uniquement la couverture décrite ci-dessus.
+- **Blessures/absences** : aucune source automatisée validée. Ne jamais déduire une blessure d'une non-participation.
+- **Statistiques athlètes normalisées** : pas de couche unifiée dans l'application à ce stade.
 
-## API exposée par le Worker
+Le registre `GET /api/coverage` fait foi pour la couverture détaillée par sport et type de donnée.
 
-- `GET /api/health` : état du service, présence du secret de cotes et du binding D1.
-- `GET /api/scores` : collecte des tableaux de scores disponibles (ESPN expérimental, MLB Stats API et dernier Grand Prix via Jolpica).
-- `GET /api/odds` : cotes NBA/MLB du fournisseur The Odds API, marché vainqueur, région US uniquement. Pas de Betclic/Winamax.
-- `GET /api/coverage` : registre machine-readable des 18 disciplines, avec distinction entre scores partiels, résultat historique et absence de flux; indique aussi les domaines non connectés (classements, statistiques athlètes, blessures et cotes bookmakers).
-- `GET /api/history?kind=scores&limit=20` : derniers snapshots D1 (types autorisés `scores` et `odds`, limite de 1 à 100). Nécessite le binding D1.
+## API Worker
 
-## État de couverture détaillé
+- `GET /api/health` : disponibilité du Worker, présence du secret de cotes et du binding D1.
+- `GET /api/scores` : collecteur de scores ESPN expérimental, MLB et dernier résultat F1.
+- `GET /api/events?sport=football&country=FR` : événements publiés SportsEvents24. Sports autorisés : football, basket, hockey, volley, rugby, handball, baseball, football américain. Fenêtre de dates : 7 jours passés à 30 jours futurs. Cache 6 h.
+- `GET /api/standings?sport=nhl|mlb|f1-drivers|f1-constructors` : classements partiels.
+- `GET /api/odds?sport=soccer_epl` : cotes The Odds API à la demande. Sports configurés : Premier League, Ligue 1, NBA, NHL, MLB, NFL. Marché `h2h`; bookmakers demandés : Betclic FR et Winamax FR. La réponse effective dépend du forfait et des événements/bookmakers disponibles. Aucun résultat n'est simulé.
+- `GET /api/coverage` : registre machine-readable des 18 disciplines, scores, classements, statistiques, blessures et cotes.
+- `GET /api/history?kind=scores&limit=20` : snapshots D1 des scores ou cotes, si le binding D1 est actif.
 
-Le registre `/api/coverage` est la référence utilisée par l'interface V11. Il indique actuellement six disciplines avec des scores partiels (football : Premier League/Ligue 1; basket : NBA; hockey : NHL; baseball : MLB; football américain : NFL; tennis : ATP/WTA) et une discipline en données historiques seulement (F1 : dernier Grand Prix terminé). Les onze autres disciplines n'ont pas de collecte automatisée validée. Les scores ESPN reposent sur des endpoints non documentés et les droits de redistribution ne sont pas établis par le projet. La couverture ne doit donc pas être présentée comme un service complet ou garanti.
+## Sources et limites
 
-Aucun flux de blessures, d'absences médicales, de classements complets ou de statistiques athlètes n'est connecté. Aucune blessure n'est déduite d'une non-participation. Aucune cote Betclic ou Winamax n'est fournie. L'interface affiche ces limites explicitement au lieu de créer des données de démonstration.
+### SportsEvents24
+Bêta gratuite : 100 requêtes/jour/IP, 500 enregistrements/mois sans clé, 1 000 avec clé gratuite, 1 500 après inscription email. Maximum 10 requêtes/minute/IP. Les données sont des événements publiés, calendriers et résultats disponibles; pas de garantie de scores live. Les appels du Worker sont mis en cache six heures. Documentation : https://sportsevents24.com/api
 
-Les snapshots bruts `scores` et `odds` peuvent être relus via `/api/history`; cela n'en fait pas une base sportive normalisée : il n'existe pas encore de tables dédiées aux équipes, athlètes, classements, statistiques ou blessures.
+### The Odds API
+La liste officielle documente Betclic FR et Winamax FR. Le Worker demande ces deux bookmakers pour six compétitions et le marché vainqueur. Les appels dépendent du forfait, du crédit disponible et de la disponibilité effective des bookmakers/événements. Le fait qu'un bookmaker figure dans le catalogue ne garantit pas un retour pour chaque sport ou événement. Les quotas sont exposés dans la réponse. Documentation : https://the-odds-api.com/liveapi/guides/v4/ et https://the-odds-api.com/sports-odds-data/bookmaker-apis.html
 
-## Déploiement Cloudflare Worker
+### Autres sources
+- MLB Stats API : https://statsapi.mlb.com/
+- NHL Web API : https://api-web.nhle.com/
+- Jolpica F1 : https://api.jolpi.ca/
+- ESPN public scoreboard : endpoints non documentés, conditions de réutilisation à vérifier.
+- Snooker.org : accès conditionné à un identifiant `X-Requested-By` approuvé et aux conditions du fournisseur.
 
-1. Importer `worker.js`, `wrangler.toml` et `schema.sql` dans le dépôt GitHub existant (remplacer les versions présentes).
-2. Dans Cloudflare > Workers & Pages > `sports-data-center-api` > Settings > Variables and Secrets, conserver le secret `THE_ODDS_API_KEY` déjà configuré. Ne jamais le mettre dans GitHub ni dans `index.html`.
-3. Vérifier le binding D1 `DB` vers la base `sports-data-center`.
-4. Déployer le Worker (la configuration inclut un Cron `*/15 * * * *`, soit toutes les 15 minutes). Vérifier `https://sports-data-center-api.flo6464.workers.dev/api/health`.
-5. Vérifier ensuite `/api/health`, `/api/scores`, `/api/odds` et `/api/coverage`.\n6. Vérifier `/api/history?kind=scores&limit=5` après qu'au moins une collecte a été enregistrée.
+### Candidats non intégrés
+SportScore annonce une API gratuite sans clé pour football, basket, cricket et tennis, avec scores, calendriers, classements et statistiques; l'utilisation exige un lien visible « Powered by SportScore ». Cette source n'est pas encore intégrée ni testée dans ce projet. Documentation : https://sportscore.com/developers/
 
-## Déploiement de l'interface avec Cloudflare Pages
+## Déploiement
 
-1. Créer un projet Pages connecté au dépôt `flo6464-tech/sports-data-center`.
-2. Framework preset : None. Build command : vide. Build output directory : `/` (ou `.` si l'interface Cloudflare l'exige).
-3. Déployer la branche `main`.
-4. L'interface préremplit déjà l'URL du Worker : `https://sports-data-center-api.flo6464.workers.dev`.
-5. Dans l'application publiée, ouvrir « Direct & cotes », puis lancer « Charger les scores » et « Charger les cotes ».
+### Worker
+- Projet Cloudflare : `sports-data-center-api`
+- Fichier d'entrée : `worker.js`
+- Secret : `THE_ODDS_API_KEY` (uniquement dans Cloudflare, jamais dans Git)
+- Binding D1 : `DB` vers `sports-data-center`
+- Cron : toutes les 15 minutes.
 
-## Sécurité et limites
+### Pages
+- Dépôt : https://github.com/flo6464-tech/sports-data-center
+- Branche : `main`
+- Build statique, sortie `/` ou `.`.
+- Site : https://sports-data-center.pages.dev
+- Worker : https://sports-data-center-api.flo6464.workers.dev
 
-- Le secret Odds API reste côté Worker.
-- CORS est ouvert car le Worker sert une interface publique. Pour une exploitation à plus grande échelle, restreindre les origines au domaine Pages.
-- ESPN est non documenté ; vérifier les conditions d'utilisation avant redistribution publique ou usage commercial.
-- Ce pack ne contourne pas les accès Betclic/Winamax. Aucune API développeur publique documentée n'est configurée ici.
-- Une couverture complète et fiable des 18 sports ne peut pas être garantie gratuitement avec une seule API. Les sources doivent être validées sport par sport.
+## Principes de fiabilité
 
-
-## Extension multi-sport — décembre 2026
-
-- **Formule 1 :** ajout du dernier Grand Prix terminé via Jolpica F1 (API communautaire au format Ergast). Il s'agit d'un résultat historique récent, pas d'un chronométrage live ni d'une télémétrie en direct.
-- **Filtrage :** la discipline Formule 1 est sélectionnable dans le collecteur.
-- **Limites :** la couverture réelle dépend de la disponibilité de chaque source. Les flux ESPN sont non documentés ; MLB Stats API et Jolpica ont leurs propres conditions et limites. Vérifier les licences et les conditions d'utilisation avant toute redistribution ou usage commercial.
-- **Sports sans source active :** ne pas présenter le catalogue de 18 sports comme 18 flux opérationnels. Les disciplines non connectées restent à intégrer.
-
-
-## V12 — nouveaux connecteurs
-
-SportsEvents24 (bêta gratuite) : GET /api/events?sport=football&country=FR. Sports disponibles : football, basket, hockey, volley, rugby, handball, baseball et football américain. Données de calendrier/résultats publiés, sans garantie live. Quota documenté : 100 requêtes/jour et 500 enregistrements/mois sans clé par IP; 1 000 avec clé gratuite, 1 500 après inscription email. Les appels sont à la demande et mis en cache six heures.
-
-Classements : GET /api/standings?sport=nhl|mlb|f1-drivers|f1-constructors, via NHL Web API, MLB Stats API et Jolpica F1.
-
-Cotes : GET /api/odds?sport=soccer_epl (ou soccer_france_ligue_one, basketball_nba, icehockey_nhl, baseball_mlb, americanfootball_nfl) demande les marchés h2h Betclic FR et Winamax FR via The Odds API. La présence effective dépend du sport, de l'événement et du forfait actif. Les réponses exposent les erreurs et quotas fournisseur; aucune cote n'est inventée.
-
-Blessures/absences : aucune source gratuite automatisée suffisamment fiable et autorisée n'a été validée pour les 18 disciplines. Aucune blessure n'est déduite d'une non-participation. Import manuel sourcé et daté uniquement.
-
-Documentation : https://sportsevents24.com/api ; https://the-odds-api.com/liveapi/guides/v4/ ; https://the-odds-api.com/sports-odds-data/bookmaker-apis.html ; https://api-web.nhle.com/ ; https://statsapi.mlb.com/ ; https://api.jolpi.ca/ .
-
-
-## V13 — intégration des calendriers SportsEvents24 dans l'interface
-
-- Le bouton « Charger le calendrier du sport sélectionné » interroge à la demande l'un des huit sports couverts : football, basket, hockey, volley, rugby (code non distingué), handball, baseball et football américain.
-- Le navigateur passe par le Worker; aucun appel direct au fournisseur ni aucune clé n'est exposée.
-- Les résultats affichent source, date de collecte, cache, quota communiqué et limites du fournisseur.
-- La réponse vide est présentée comme « aucun événement renvoyé », pas comme une erreur.
-- Les appels sont à la demande et mis en cache six heures. Ne pas lancer des rafraîchissements en boucle : le quota reste limité.
-- Fenêtre de dates validée côté Worker : de 7 jours dans le passé à 30 jours dans le futur.
-- Le rugby XIII et XV ne sont pas séparés par ce connecteur; aucune distinction ne doit être inventée.
-- Le test réel communiqué pour le handball FR a retourné une réponse valide, sans événement sur la période interrogée, avec suivi du quota (1 requête consommée, 99 restantes ce jour-là; 19 lignes consommées sur 500 mensuelles).
+- Chaque donnée doit conserver sa source et sa date de collecte/mise à jour.
+- Un flux vide n'est pas une preuve qu'aucun événement n'existe.
+- Une réponse absente ou en erreur ne doit jamais être remplacée par une donnée fictive.
+- Ne pas afficher « live » si le fournisseur ne garantit pas le direct.
+- Ne pas afficher une blessure sans confirmation explicite, source et date.
+- Vérifier les licences et conditions de redistribution avant de rendre une source publique ou commerciale.
