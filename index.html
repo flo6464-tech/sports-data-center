@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sports Data Center — V13</title>
+<title>Sports Data Center — V16</title>
 <style>
 :root{--bg:#090d18;--panel:#131b2d;--panel2:#1a2540;--line:#293650;--txt:#f4f7ff;--muted:#9aa8c2;--cyan:#63d5e8;--green:#55d69a;--amber:#ffc86b;--red:#ff8585}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#080b14 65%);color:var(--txt);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -66,8 +66,8 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
 
 <section id="live" class="hidden">
  <div class="section card">
-  <div class="top"><div><h2>Collecteur de données publiques</h2><p class="muted">Scores publics sélectionnés et données d’odds via le Worker sécurisé ; chaque sport non connecté reste explicitement indisponible.</p></div><div class="toolbar"><button class="action" id="refreshLive">↻ Actualiser les scores</button><button class="action" id="loadMultiSportEvents">Charger le calendrier du sport sélectionné</button></div></div>
-  <div class="toolbar"><label for="liveSport">Discipline</label><select id="liveSport"><option value="all">Toutes les sources connectées</option><option value="football">Football</option><option value="basket">Basket-ball</option><option value="hockey">Hockey sur glace</option><option value="baseball">Baseball</option><option value="footballamericain">Football américain</option><option value="f1">Formule 1</option><option value="tennis">Tennis</option><option value="rugby">Rugby XIII / XV</option><option value="boxing">Boxe</option><option value="cycling">Cyclisme</option><option value="volley">Volley-ball</option><option value="handball">Handball</option></select><span class="tag" id="liveUpdated">Jamais actualisé</span></div>
+  <div class="top"><div><h2>Collecteur de données publiques</h2><p class="muted">Scores publics sélectionnés et données d’odds via le Worker sécurisé ; chaque sport non connecté reste explicitement indisponible.</p></div><div class="toolbar"><button class="action" id="refreshLive">↻ Actualiser les scores</button><button class="action" id="loadMultiSportEvents">Charger le calendrier du sport sélectionné</button><button class="action" id="loadSportScore">Charger SportScore</button></div></div>
+  <div class="toolbar"><label for="liveSport">Discipline</label><select id="liveSport"><option value="all">Toutes les sources connectées</option><option value="football">Football</option><option value="basket">Basket-ball</option><option value="hockey">Hockey sur glace</option><option value="baseball">Baseball</option><option value="footballamericain">Football américain</option><option value="f1">Formule 1</option><option value="tennis">Tennis</option><option value="rugby">Rugby XIII / XV</option><option value="boxing">Boxe</option><option value="cycling">Cyclisme</option><option value="volley">Volley-ball</option><option value="handball">Handball</option></select><a class="tag" href="https://sportscore.com/" target="_blank" rel="noopener">Powered by SportScore</a><span class="tag" id="liveUpdated">Jamais actualisé</span></div>
   <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
    <div class="card"><div class="k">Flux interrogés</div><div class="v" id="feedCount">0</div></div>
    <div class="card"><div class="k">Événements reçus</div><div class="v" id="liveEventCount">0</div></div>
@@ -391,6 +391,30 @@ document.getElementById("loadMultiSportEvents").addEventListener("click",async()
  }finally{button.disabled=false;button.textContent="Charger le calendrier du sport sélectionné";}
 });
 
+
+document.getElementById("loadSportScore").addEventListener("click",async()=>{
+ const selected=document.getElementById("liveSport").value;
+ const sportMap={football:"football",basket:"basketball",tennis:"tennis"},sport=sportMap[selected];
+ const status=document.getElementById("liveUpdated"),button=document.getElementById("loadSportScore");
+ if(!sport){status.textContent="SportScore couvre le football, le basket-ball et le tennis uniquement.";return;}
+ button.disabled=true;button.textContent="Chargement SportScore…";
+ try{
+  const result=await workerGet("/api/sportscore?sport="+encodeURIComponent(sport)+"&limit=30");
+  const data=result.data||{},matches=Array.isArray(data.matches)?data.matches:[];
+  const get=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=="")return v;}return "—";};
+  const rows=matches.map(m=>{
+   const home=get(m,["home","home_team","home_name"]),away=get(m,["away","away_team","away_name"]);
+   const hs=get(m,["home_score","homeScore"]),as=get(m,["away_score","awayScore"]);
+   const score=hs!=="—"||as!=="—"?hs+" – "+as:"Score non communiqué";
+   return '<tr><td>'+escapeHTML(selected==="basket"?"Basket-ball":selected==="tennis"?"Tennis":"Football")+'</td><td>'+escapeHTML(get(m,["competition","league","tournament"]))+'</td><td>'+escapeHTML(home+" – "+away)+'</td><td><b>'+escapeHTML(score)+'</b></td><td>'+escapeHTML(get(m,["status","state"]))+'</td><td>SportScore · '+escapeHTML(get(m,["time","start_time","date"]))+'</td></tr>';
+  });
+  document.getElementById("feedCount").textContent="1";document.getElementById("liveEventCount").textContent=matches.length;document.getElementById("liveErrorCount").textContent="0";
+  status.textContent="SportScore · "+formatMartiniqueDateTime(result.fetched_at)+(result.cached?" · cache 60 s":" · source interrogée");
+  document.getElementById("liveRows").innerHTML=rows.length?rows.join(""):'<tr><td colspan="6" class="muted">SportScore n’a renvoyé aucun match pour cette discipline.</td></tr>';
+  document.getElementById("feedRows").innerHTML='<tr><td>SportScore</td><td>'+escapeHTML(sport)+'</td><td><span class="pill">Réponse reçue</span></td><td>'+matches.length+' match(s) · mise à jour source : '+escapeHTML(data.updated||"non précisée")+' · attribution obligatoire.</td></tr>';
+ }catch(error){document.getElementById("liveErrorCount").textContent="1";status.textContent="Échec SportScore";document.getElementById("liveRows").innerHTML='<tr><td colspan="6" class="muted">'+escapeHTML(error.message)+'</td></tr>';}
+ finally{button.disabled=false;button.textContent="Charger SportScore";}
+});
 
 function show(key){
  const d=data[key];if(!d)return;
