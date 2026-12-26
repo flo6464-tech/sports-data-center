@@ -67,3 +67,12 @@ SportScore annonce une API gratuite sans clé pour football, basket, cricket et 
 - Ne pas afficher « live » si le fournisseur ne garantit pas le direct.
 - Ne pas afficher une blessure sans confirmation explicite, source et date.
 - Vérifier les licences et conditions de redistribution avant de rendre une source publique ou commerciale.
+
+
+## SportScore (V16)
+- Route Worker : `GET /api/sportscore?sport=football|basketball|tennis&limit=30`.
+- Source : `https://sportscore.com/api/widget/matches/`; cache Worker 60 secondes; limite de 1 à 50 matchs.
+- Interface : chargement manuel depuis l'onglet Données connectées; l'attribution visible « Powered by SportScore » pointe vers https://sportscore.com/.
+- Le connecteur expose les matchs récents/live. Les classements, détails de matchs, buteurs, joueurs et statistiques basket restent à brancher dans une prochaine version.
+- Le fournisseur annonce un accès gratuit sans clé, environ 10 000 requêtes/24 h/IP, sans garantie de disponibilité. Pas de blessures, pas de flux push; actualisation conseillée toutes les 30 à 60 secondes.
+- Documentation : https://sportscore.com/developers/

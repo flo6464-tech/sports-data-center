@@ -43,8 +43,8 @@ async function recordSnapshot(env, kind, payload) {
 }
 
 const COVERAGE = [
-  { id:"football", sport:"Football", scores:"partiel", competitions:["Premier League","Ligue 1"], source:"ESPN public scoreboard", detail:"Scores/calendrier de deux compétitions uniquement; endpoint non documenté, droits de redistribution à vérifier." },
-  { id:"basket", sport:"Basket-ball", scores:"partiel", competitions:["NBA"], source:"ESPN public scoreboard", detail:"Scores NBA; pas de couverture générale des ligues ni de statistiques avancées." },
+  { id:"football", sport:"Football", scores:"partiel", competitions:["Premier League","Ligue 1"], source:"ESPN public scoreboard + SportScore", detail:"Scores/calendrier ESPN partiels; SportScore apporte matchs live/récents, détails, classements et buteurs selon compétition. Attribution visible obligatoire." },
+  { id:"basket", sport:"Basket-ball", scores:"partiel", competitions:["NBA"], source:"ESPN public scoreboard + SportScore", detail:"Scores NBA via ESPN; SportScore apporte matchs, boxscores, classements et leaders NBA. Attribution visible obligatoire." },
   { id:"hockey", sport:"Hockey sur glace", scores:"partiel", competitions:["NHL"], source:"ESPN public scoreboard", detail:"Scores NHL uniquement; autres ligues non connectées." },
   { id:"baseball", sport:"Baseball", scores:"partiel", competitions:["MLB"], source:"MLB Stats API", detail:"Calendrier et scores MLB; statistiques détaillées non exposées dans ce collecteur." },
   { id:"biathlon", sport:"Biathlon", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
@@ -59,7 +59,7 @@ const COVERAGE = [
   { id:"ski", sport:"Ski alpin", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
   { id:"snooker", sport:"Snooker", scores:"indisponible", competitions:[], source:null, detail:"API publique identifiée mais accès conditionné à un identifiant X-Requested-By approuvé." },
   { id:"speedway", sport:"Speedway", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
-  { id:"tennis", sport:"Tennis", scores:"partiel", competitions:["ATP","WTA"], source:"ESPN public scoreboard", detail:"Scores ATP/WTA; couverture des tournois et statistiques non exhaustive, endpoint non documenté." },
+  { id:"tennis", sport:"Tennis", scores:"partiel", competitions:["ATP","WTA"], source:"ESPN public scoreboard + SportScore", detail:"Scores ATP/WTA via ESPN; SportScore apporte matchs et scores set par set selon tournois. Attribution visible obligatoire." },
   { id:"volley", sport:"Volley-ball", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." }
 ].map(item => { const eventSports=["football","basket","hockey","baseball","footballamericain","handball","rugby","volley"]; const oddsSports=["football","basket","hockey","baseball","footballamericain"]; const standingsSports=["hockey","baseball","f1"]; if(eventSports.includes(item.id)){item.detail += " Calendriers/résultats publiés aussi interrogeables à la demande via SportsEvents24 (bêta), pays FR; quota mensuel limité."; if(["handball","rugby","volley"].includes(item.id)){item.scores="partiel";item.source="SportsEvents24 (bêta)";item.competitions=["Événements publiés en France"];}} return {...item,standings:standingsSports.includes(item.id)?"partiel":"indisponible",athlete_stats:"indisponible",injuries:"indisponible",bookmaker_odds:oddsSports.includes(item.id)?"selon disponibilité The Odds API":"indisponible"}; });
 
@@ -100,6 +100,17 @@ async function history(url, env) {
 }
 
 const SE24_SPORTS={football:{id:1,label:"Football"},basket:{id:2,label:"Basket-ball"},hockey:{id:3,label:"Hockey sur glace"},volley:{id:4,label:"Volley-ball"},rugby:{id:5,label:"Rugby XIII / XV"},handball:{id:6,label:"Handball"},baseball:{id:8,label:"Baseball"},footballamericain:{id:9,label:"Football américain"}};
+const SPORTScore_ALLOWED=new Set(["football","basketball","tennis"]);
+async function sportScoreMatches(url){
+ const sport=(url.searchParams.get("sport")||"").toLowerCase();
+ if(!SPORTScore_ALLOWED.has(sport)) return json({error:"SportScore couvre ici football, basketball et tennis."},400);
+ const rawLimit=Number(url.searchParams.get("limit")||30);
+ if(!Number.isInteger(rawLimit)||rawLimit<1||rawLimit>50) return json({error:"La limite doit être comprise entre 1 et 50."},400);
+ const upstreamUrl="https://sportscore.com/api/widget/matches/?sport="+encodeURIComponent(sport)+"&limit="+rawLimit;
+ const {response,cached}=await cachedFetch(upstreamUrl,60);
+ const data=await response.json();
+ return json({provider:"SportScore",sport,fetched_at:now(),cached,attribution_required:true,data},200,{"Cache-Control":"public, max-age=60"});
+}
 async function sportEvents(url,env){
  const sport=url.searchParams.get("sport")||"",cfg=SE24_SPORTS[sport];
  if(!cfg)return json({error:"Sport non pris en charge. Choix : "+Object.keys(SE24_SPORTS).join(", ")},400);
@@ -291,10 +302,11 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/standings"] });
+        return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/standings", "/api/sportscore"] });
       }
       if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env,url.searchParams.get("sport"));
       if (url.pathname === "/api/events" && request.method === "GET") return await sportEvents(url,env);
+      if (url.pathname === "/api/sportscore" && request.method === "GET") return await sportScoreMatches(url);
       if (url.pathname === "/api/standings" && request.method === "GET") return await standings(url);
       if (url.pathname === "/api/coverage" && request.method === "GET") return await coverage(env);
       if (url.pathname === "/api/history" && request.method === "GET") return await history(url, env);
