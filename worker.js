@@ -141,8 +141,9 @@ async function sportEvents(url,env){
  if(!/^[A-Z]{2}$/.test(country))return json({error:"Code pays ISO à deux lettres requis."},400);
  const today=new Date();
  const isoDay=d=>d.toISOString().slice(0,10);
- const from=url.searchParams.get("from")||isoDay(today);
- const to=url.searchParams.get("to")||isoDay(new Date(today.getTime()+7*86400000));
+ const martiniqueToday=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Martinique",year:"numeric",month:"2-digit",day:"2-digit"}).format(today);
+ const from=url.searchParams.get("from")||martiniqueToday;
+ const to=url.searchParams.get("to")||isoDay(new Date(Date.parse(martiniqueToday+"T00:00:00Z")+7*86400000));
  const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s;
  if(!validDate(from)||!validDate(to)||from>to)return json({error:"Dates invalides. Format attendu : AAAA-MM-JJ, avec from antérieur ou égal à to."},400);
  const earliest=isoDay(new Date(today.getTime()-7*86400000));
