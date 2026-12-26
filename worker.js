@@ -101,14 +101,51 @@ async function history(url, env) {
 
 const SE24_SPORTS={football:{id:1,label:"Football"},basket:{id:2,label:"Basket-ball"},hockey:{id:3,label:"Hockey sur glace"},volley:{id:4,label:"Volley-ball"},rugby:{id:5,label:"Rugby XIII / XV"},handball:{id:6,label:"Handball"},baseball:{id:8,label:"Baseball"},footballamericain:{id:9,label:"Football américain"}};
 async function sportEvents(url,env){
- const sport=url.searchParams.get("sport")||"",cfg=SE24_SPORTS[sport];if(!cfg)return json({error:"Sport non pris en charge. Choix : "+Object.keys(SE24_SPORTS).join(", ")},400);
- const country=(url.searchParams.get("country")||"FR").toUpperCase();if(!/^[A-Z]{2}$/.test(country))return json({error:"Code pays ISO à deux lettres requis."},400);
- const from=url.searchParams.get("from")||new Date().toISOString().slice(0,10),to=url.searchParams.get("to")||new Date(Date.now()+604800000).toISOString().slice(0,10);
- if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(from)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(to))return json({error:"Dates attendues AAAA-MM-JJ."},400);
- const target=new URL("https://sportsevents24.com/api/v1/events");target.searchParams.set("country",country);target.searchParams.set("sport_id",String(cfg.id));target.searchParams.set("from",from);target.searchParams.set("to",to);target.searchParams.set("limit","50");
- try{const x=await cachedFetch(target.toString(),21600),raw=await x.response.json();if(!x.response.ok)return json({error:"SportsEvents24 HTTP "+x.response.status,provider:raw},502);
- const events=(raw.data||[]).map(e=>({sport:cfg.label,competition:e.tournament_name||e.tournament?.name||e.competition||"Compétition non précisée",event:e.name||e.event_name||[e.home_team,e.away_team].filter(Boolean).join(" – ")||"Événement",score:e.result||e.score||(e.home_score!=null&&e.away_score!=null?e.home_score+" – "+e.away_score:"—"),state:e.status||e.event_status||"Calendrier publié",source:"SportsEvents24 (bêta)",event_id:e.id||null,start_time:e.start_time||e.starts_at||e.date||null,updated_at:e.updated_at||null}));
- const payload={fetched_at:now(),timezone:"America/Martinique",sport,sport_id:cfg.id,country,from,to,provider:"SportsEvents24",cached:x.cached,events,usage:raw.usage||null,nextCursor:raw.nextCursor||null,limitations:["Calendriers et résultats publiés, pas de scores live garantis.","Quota gratuit : 100 requêtes/jour et 500 enregistrements/mois sans clé IP; 1 000 avec clé gratuite, 1 500 après inscription email.","Pas de statistiques individuelles ni de flux de blessures."]};await recordSnapshot(env,"events",payload);return json(payload,200,{"Cache-Control":"public, max-age=300"});
+ const sport=url.searchParams.get("sport")||"",cfg=SE24_SPORTS[sport];
+ if(!cfg)return json({error:"Sport non pris en charge. Choix : "+Object.keys(SE24_SPORTS).join(", ")},400);
+ const country=(url.searchParams.get("country")||"FR").toUpperCase();
+ if(!/^[A-Z]{2}$/.test(country))return json({error:"Code pays ISO à deux lettres requis."},400);
+ const today=new Date();
+ const isoDay=d=>d.toISOString().slice(0,10);
+ const from=url.searchParams.get("from")||isoDay(today);
+ const to=url.searchParams.get("to")||isoDay(new Date(today.getTime()+7*86400000));
+ const validDate=s=>/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s;
+ if(!validDate(from)||!validDate(to)||from>to)return json({error:"Dates invalides. Format attendu : AAAA-MM-JJ, avec from antérieur ou égal à to."},400);
+ const earliest=isoDay(new Date(today.getTime()-7*86400000));
+ const latest=isoDay(new Date(today.getTime()+30*86400000));
+ if(from<earliest||to>latest)return json({error:"SportsEvents24 accepte une fenêtre comprise entre 7 jours dans le passé et 30 jours dans le futur.",allowed_from:earliest,allowed_to:latest},400);
+ const target=new URL("https://sportsevents24.com/api/v1/events");
+ target.searchParams.set("country",country);
+ target.searchParams.set("sport_id",String(cfg.id));
+ target.searchParams.set("from",from);
+ target.searchParams.set("to",to);
+ target.searchParams.set("limit","50");
+ try{
+  const x=await cachedFetch(target.toString(),21600),raw=await x.response.json();
+  const events=(raw.data||[]).map(e=>({
+   sport:cfg.label,
+   competition:e.tournament_name||e.tournament?.name||e.competition||"Compétition non précisée",
+   event:e.name||e.event_name||[e.home_team,e.away_team].filter(Boolean).join(" – ")||"Événement",
+   score:e.result||e.score||(e.home_score!=null&&e.away_score!=null?e.home_score+" – "+e.away_score:"—"),
+   state:e.status||e.event_status||"Calendrier publié",
+   source:"SportsEvents24 (bêta)",
+   event_id:e.id||null,
+   start_time:e.start_time||e.starts_at||e.date||null,
+   updated_at:e.updated_at||null
+  }));
+  const payload={
+   fetched_at:now(),timezone:"America/Martinique",sport,sport_id:cfg.id,country,from,to,
+   provider:"SportsEvents24",cached:x.cached,events,usage:raw.usage||null,
+   nextCursor:raw.nextCursor||null,
+   limitations:[
+    "Calendriers et résultats publiés, pas de scores live garantis.",
+    "Quota gratuit documenté : 100 requêtes/jour et 500 enregistrements/mois sans clé IP; 1 000 avec clé gratuite, 1 500 après inscription email.",
+    "Pas de statistiques individuelles ni de flux de blessures.",
+    ...(sport==="rugby"?["Le fournisseur ne distingue pas explicitement les codes rugby à XIII et à XV dans ce connecteur."]:[])
+   ]
+  };
+  await recordSnapshot(env,"events",payload);
+  return json(payload,200,{"Cache-Control":"public, max-age=300"});
  }catch(error){return json({error:"SportsEvents24 indisponible : "+error.message},502);}
 }
 async function standings(url){
