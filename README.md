@@ -8,7 +8,7 @@ Ce dépôt contient l'interface web, le Worker Cloudflare, le schéma D1 et la c
 - Scores actuellement collectés via des tableaux de scores ESPN pour NBA, NHL, NFL et Premier League. Ces endpoints sont publics mais non documentés : ils peuvent changer et ne garantissent pas de droits de redistribution.
 - Cotes The Odds API : NBA et MLB, marché vainqueur (`h2h`), région US. Cela ne correspond pas à Betclic ni Winamax.
 - Les autres sports restent au catalogue mais ne sont pas alimentés automatiquement. Aucune blessure/absence n'est déduite d'une non-participation.
-- Les snapshots sont enregistrés dans D1 quand le binding `DB` fonctionne. Il n'y a pas de planificateur configuré dans ce pack : les collectes se déclenchent lors des appels API.
+- Les snapshots sont enregistrés dans D1 quand le binding `DB` fonctionne. Un déclencheur Cloudflare Cron est configuré toutes les 15 minutes pour collecter les scores ; les cotes restent à la demande.
 - Le quota réellement disponible est celui retourné par les en-têtes du fournisseur ; il dépend du forfait et des appels.
 
 ## Déploiement Cloudflare Worker
@@ -16,7 +16,7 @@ Ce dépôt contient l'interface web, le Worker Cloudflare, le schéma D1 et la c
 1. Importer `worker.js`, `wrangler.toml` et `schema.sql` dans le dépôt GitHub existant (remplacer les versions présentes).
 2. Dans Cloudflare > Workers & Pages > `sports-data-center-api` > Settings > Variables and Secrets, conserver le secret `THE_ODDS_API_KEY` déjà configuré. Ne jamais le mettre dans GitHub ni dans `index.html`.
 3. Vérifier le binding D1 `DB` vers la base `sports-data-center`.
-4. Déployer le Worker. Vérifier `https://sports-data-center-api.flo6464.workers.dev/api/health`.
+4. Déployer le Worker (la configuration inclut un Cron `*/15 * * * *`, soit toutes les 15 minutes). Vérifier `https://sports-data-center-api.flo6464.workers.dev/api/health`.
 5. Vérifier ensuite `/api/scores` et `/api/odds`.
 
 ## Déploiement de l'interface avec Cloudflare Pages
