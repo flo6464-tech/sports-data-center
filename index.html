@@ -305,28 +305,27 @@ const feedSpecs=[
 function espnEvents(j){return (j?.events||[]).map(e=>{const c=e.competitions?.[0],cs=c?.competitors||[],a=cs.find(x=>x.homeAway==="away"),h=cs.find(x=>x.homeAway==="home");return {competition:e.league?.name||j.leagues?.[0]?.name||"Compétition",event:`${a?.team?.displayName||"—"} – ${h?.team?.displayName||"—"}`,score:a?.score!=null?`${a.score} – ${h?.score}`:"—",state:c?.status?.type?.detail||c?.status?.type?.name||"À venir"};});}
 let liveCache=[];
 async function refreshLive(){
- const btn=document.getElementById("refreshLive");btn.disabled=true;btn.textContent="Actualisation…";
- const filter=document.getElementById("liveSport").value,rows=[],states=[];
- const specs=feedSpecs.filter(f=>filter==="all"||f.sport===filter);
- for(const f of specs){
-  try{
-   const url=typeof f.url==="function"?f.url():f.url;
-   const res=await fetch(url,{headers:{Accept:"application/json"}});
-   if(!res.ok)throw new Error(`HTTP ${res.status}`);
-   const json=await res.json(),items=f.parse(json)||[];
-   items.forEach(x=>rows.push({...x,sport:f.sport,source:f.name,received:new Date()}));
-   states.push({name:f.name,coverage:f.coverage,status:"OK",detail:`${items.length} ligne(s) reçue(s)`});
-  }catch(err){states.push({name:f.name,coverage:f.coverage,status:"Erreur / indisponible",detail:err.message});}
+ const btn=document.getElementById("refreshLive");
+ btn.disabled=true;btn.textContent="Actualisation…";
+ const filter=document.getElementById("liveSport").value;
+ try{
+  // Les scores passent par le Worker : pas de dépendance CORS depuis le navigateur.
+  const data=await workerGet("/api/scores");
+  const allRows=data.events||[];
+  const sportMap={"Football":"football","Basket-ball":"basket","Hockey sur glace":"hockey","Baseball":"baseball","Football américain":"footballamericain"};
+  const rows=allRows.filter(r=>filter==="all"||sportMap[r.sport]===filter);
+  liveCache=rows;
+  document.getElementById("feedCount").textContent=(data.feeds||[]).length;
+  document.getElementById("liveEventCount").textContent=rows.length;
+  document.getElementById("liveErrorCount").textContent=(data.feeds||[]).filter(x=>!x.ok).length;
+  document.getElementById("liveUpdated").textContent="Collecté à "+new Date(data.fetched_at).toLocaleTimeString("fr-FR",{timeZone:"America/Martinique"})+" · Martinique";
+  document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.sport)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td><b>${escapeHTML(r.score)}</b></td><td>${escapeHTML(r.state)}</td><td>${escapeHTML(r.source)} · ${escapeHTML(data.fetched_at)}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement retourné pour ce filtre. Cela ne signifie pas qu’aucun match n’existe.</td></tr>';
+  document.getElementById("feedRows").innerHTML=(data.feeds||[]).map(x=>`<tr><td>${escapeHTML(x.provider||"Source")}</td><td>${escapeHTML(x.competition||x.sport)}</td><td><span class="pill ${x.ok?"":"warn"}">${x.ok?"OK":"Erreur"}</span></td><td>${escapeHTML(x.ok?`${x.events} événement(s) · ${x.cached?"cache":"source interrogée"}`:x.error)}</td></tr>`).join("");
+ }catch(err){
+  document.getElementById("liveErrorCount").textContent="1";
+  document.getElementById("liveUpdated").textContent="Échec de collecte";
+  document.getElementById("liveRows").innerHTML=`<tr><td colspan="6" class="muted">${escapeHTML(err.message)}</td></tr>`;
  }
- const merged=rows;
- liveCache=merged;
- document.getElementById("feedCount").textContent=specs.length;
- document.getElementById("liveEventCount").textContent=merged.length;
- document.getElementById("liveErrorCount").textContent=states.filter(x=>x.status!=="OK").length;
- document.getElementById("liveUpdated").textContent="Actualisé à "+new Date().toLocaleTimeString("fr-FR",{timeZone:"America/Martinique"});
- const names={football:"Football",basket:"Basket-ball",hockey:"Hockey sur glace",baseball:"Baseball",footballamericain:"Football américain",f1:"Formule 1"};
- document.getElementById("liveRows").innerHTML=merged.length?merged.map(r=>`<tr><td>${names[r.sport]||r.sport}</td><td>${r.competition}</td><td>${r.event}</td><td><b>${r.score}</b></td><td>${r.state}</td><td>${r.source} · ${(typeof r.received==="string"?new Date(r.received).toLocaleString("fr-FR",{timeZone:"America/Martinique"}):r.received.toLocaleTimeString("fr-FR",{timeZone:"America/Martinique"}))}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement retourné pour la date choisie ou accès bloqué. Cela ne signifie pas qu’aucun match n’existe.</td></tr>';
- document.getElementById("feedRows").innerHTML=states.map(x=>`<tr><td>${x.name}</td><td>${x.coverage}</td><td><span class="pill ${x.status==="OK"?"":"warn"}">${x.status}</span></td><td>${x.detail}</td></tr>`).join("");
  btn.disabled=false;btn.textContent="↻ Actualiser les sources";
 }
 document.getElementById("refreshLive").addEventListener("click",refreshLive);
