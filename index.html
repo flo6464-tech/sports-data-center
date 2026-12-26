@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sports Data Center — V10</title>
+<style>
+:root{--bg:#090d18;--panel:#131b2d;--panel2:#1a2540;--line:#293650;--txt:#f4f7ff;--muted:#9aa8c2;--cyan:#63d5e8;--green:#55d69a;--amber:#ffc86b;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#080b14 65%);color:var(--txt);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:23px clamp(16px,4vw,48px) 18px;border-bottom:1px solid var(--line);background:#0d1424}.brand{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.18em}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(26px,4vw,38px);margin:7px 0 3px}.sub{color:var(--muted);margin:0}.status{border:1px solid #6c5430;background:#342918;color:#ffd58c;border-radius:30px;padding:8px 12px;font-size:12px;font-weight:700}
+main{max-width:1320px;margin:auto;padding:24px clamp(14px,3vw,36px) 60px}.notice{background:#2a2114;border:1px solid #6c5430;color:#ffdda0;padding:12px 14px;border-radius:12px;margin-bottom:18px;font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:10px;padding:10px 14px;font:inherit}.tab.active{background:#173449;border-color:#2b879c;color:#a8f3ff}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(160deg,var(--panel),#101727);border:1px solid var(--line);border-radius:16px;padding:17px}.k{color:var(--muted);font-size:12px}.v{font-size:27px;font-weight:800;margin-top:5px}.section{margin-top:24px}.section h2{font-size:19px;margin:0 0 12px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0}.toolbar input,.toolbar select{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:170px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}tr:last-child td{border-bottom:0}.pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#183c34;color:#8ef0c2;display:inline-block}.warn{background:#44351d;color:#ffdb91}.off{background:#3a2530;color:#ffb2bd}.muted{color:var(--muted)}.sportgrid,.sourcegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sport{min-height:110px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}.sport:hover{border-color:var(--cyan)}.sport b{font-size:17px}.sport small{color:var(--muted)}.source{display:flex;flex-direction:column;gap:9px}.source h3{margin:0;font-size:17px}.source p{margin:0;color:var(--muted);font-size:13px}.source a{color:#8ceafa;text-decoration:none}.source a:hover{text-decoration:underline}.two{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.foot{color:var(--muted);font-size:12px;margin-top:24px}.bar{height:8px;border-radius:10px;background:#26344d;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:var(--cyan)}.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 8px;display:inline-block}.list{padding-left:19px;margin:8px 0}.list li{margin:5px 0}.action{background:#14384a;border-color:#2b879c;color:#b5f5ff}.hidden{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:560px){.sportgrid,.sourcegrid{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.v{font-size:22px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">SPORTS DATA CENTER</div><h1>Le centre de contrôle sportif</h1><p class="sub">Résultats · Performances · Classements · Disponibilité des athlètes</p></div><div class="status">● V10 — DIRECT & COTES</div></div></header>
+<main>
+<div class="notice"><b>État honnête du projet :</b> prototype multi-sports partageable, pas encore un service de données complet. Quelques flux publics expérimentaux sont proposés ; leur disponibilité, leur fraîcheur et leurs droits de réutilisation doivent être validés avant publication. Les tableaux non alimentés restent vides : aucune statistique fictive n'est présentée comme réelle.</div>
+<nav id="tabs">
+<button class="tab active" data-tab="overview">Vue générale</button>
+<button class="tab" data-tab="live">Données connectées</button>
+<button class="tab" data-tab="database">Base de données</button>
+<button class="tab" data-tab="today">Direct & cotes</button>
+<button class="tab" data-tab="sources">Sources & intégrations</button>
+<button class="tab" data-tab="audit">Plan données</button>
+</nav>
+<section id="overview">
+<div class="grid">
+<div class="card"><div class="k">Disciplines</div><div class="v">18</div><div class="k">Toutes les disciplines des captures</div></div>
+<div class="card"><div class="k">Types de données</div><div class="v">6</div><div class="k">Résultats, classements, athlètes, absences, statistiques, cotes</div></div>
+<div class="card"><div class="k">Connecteurs expérimentaux</div><div class="v">6</div><div class="k">Couverture partielle, non garantie</div></div>
+<div class="card"><div class="k">Budget données visé</div><div class="v">0 €</div><div class="k">Sources gratuites et autorisées</div></div>
+</div>
+<div class="section"><h2>Choisir une discipline</h2><div class="sportgrid"><div class="card sport" data-open="football"><b>⚽ Football</b><small>Championnats nationaux, coupes, compétitions internationales</small></div>
+<div class="card sport" data-open="basket"><b>🏀 Basket-ball</b><small>NBA, WNBA, EuroLeague et compétitions nationales</small></div>
+<div class="card sport" data-open="hockey"><b>🏒 Hockey sur glace</b><small>NHL, ligues européennes et compétitions internationales</small></div>
+<div class="card sport" data-open="baseball"><b>⚾ Baseball</b><small>MLB et compétitions internationales</small></div>
+<div class="card sport" data-open="biathlon"><b>🎿 Biathlon</b><small>Coupe du monde, championnats et courses</small></div>
+<div class="card sport" data-open="boxe"><b>🥊 Boxe</b><small>Combats, catégories, palmarès et résultats</small></div>
+<div class="card sport" data-open="cyclisme"><b>🚴 Cyclisme</b><small>Courses par étapes, classiques et grands tours</small></div>
+<div class="card sport" data-open="footballamericain"><b>🏈 Football américain</b><small>NFL et compétitions internationales</small></div>
+<div class="card sport" data-open="f1"><b>🏎️ Formule 1</b><small>Grands Prix, qualifications, pilotes et constructeurs</small></div>
+<div class="card sport" data-open="golf"><b>⛳ Golf</b><small>PGA Tour, DP World Tour et tournois majeurs</small></div>
+<div class="card sport" data-open="handball"><b>🤾 Handball</b><small>Championnats, coupes et compétitions internationales</small></div>
+<div class="card sport" data-open="mma"><b>🥋 MMA</b><small>UFC et autres organisations suivies</small></div>
+<div class="card sport" data-open="rugby"><b>🏉 Rugby XIII / XV</b><small>Championnats et compétitions des deux codes</small></div>
+<div class="card sport" data-open="ski"><b>🎿 Ski alpin</b><small>Coupe du monde, hommes et femmes</small></div>
+<div class="card sport" data-open="snooker"><b>🎱 Snooker</b><small>World Snooker Tour, Championnat du monde, The Masters</small></div>
+<div class="card sport" data-open="speedway"><b>🏁 Speedway</b><small>Championnat du monde et meetings</small></div>
+<div class="card sport" data-open="tennis"><b>🎾 Tennis</b><small>ATP, WTA, Grands Chelems et United Cup</small></div>
+<div class="card sport" data-open="volley"><b>🏐 Volley-ball</b><small>Ligues nationales et compétitions internationales</small></div></div></div>
+<div class="section two">
+<div class="card"><h2>Ce que contiendra une fiche athlète</h2><ul class="list"><li>Identité sportive, nationalité, âge sportif si publié.</li><li>Classement actuel et évolution dans le temps.</li><li>Victoires, défaites, taux de réussite et forme récente.</li><li>Statistiques propres à chaque discipline.</li><li>Historique des compétitions et confrontations directes.</li><li>Blessures / absences uniquement lorsqu'une source fiable les confirme.</li></ul></div>
+<div class="card"><h2>Actualisation visée</h2><p><span class="pill">Live lorsque disponible</span> <span class="pill warn">Sinon synchronisation périodique</span></p><p class="muted">Chaque fiche affichera l'heure de dernière collecte et la provenance des informations. Le délai dépendra des sources gratuites et de leurs conditions d'accès.</p></div>
+</div>
+<div class="section card"><h2>Paris du jour — bookmakers prioritaires</h2><p><b>Betclic</b> en priorité · <b>Winamax</b> en complément.</p><p class="muted">L'application doit afficher uniquement les rencontres et marchés réellement disponibles chez ces opérateurs. Il n'existe pas encore de connexion officielle autorisée établie : aucun accès au compte, aucune cote supposée, aucun scraping de connexion privée. Les cotes seront intégrées via flux autorisé ou import de données lorsque disponible.</p></div>
+<div class="section"><h2>Architecture de partage envisagée</h2><div class="grid">
+<div class="card"><div class="k">Application</div><b>Site web responsive</b><p class="muted">Accessible par lien, mobile et ordinateur.</p></div>
+<div class="card"><div class="k">Hébergement</div><b>GitHub Pages</b><p class="muted">Hébergement statique gratuit pour l'interface.</p></div>
+<div class="card"><div class="k">Collecte sécurisée</div><b>Fonctions serveur</b><p class="muted">Évite d'exposer des clés API dans le navigateur.</p></div>
+<div class="card"><div class="k">Historique</div><b>Base gratuite</b><p class="muted">Stockage des résultats et horodatages, sous quotas gratuits.</p></div>
+</div></div>
+</section>
+
+<section id="live" class="hidden">
+ <div class="section card">
+  <div class="top"><div><h2>Collecteur de données publiques</h2><p class="muted">Scores publics sélectionnés et données d’odds via le Worker sécurisé ; chaque sport non connecté reste explicitement indisponible.</p></div><button class="action" id="refreshLive">↻ Actualiser les sources</button></div>
+  <div class="toolbar"><label for="liveSport">Discipline</label><select id="liveSport"><option value="all">Toutes les sources connectées</option><option value="football">Football</option><option value="basket">Basket-ball</option><option value="hockey">Hockey sur glace</option><option value="baseball">Baseball</option><option value="footballamericain">Football américain</option><option value="f1">Formule 1</option><option value="tennis">Tennis</option><option value="rugby">Rugby XIII / XV</option><option value="boxing">Boxe</option><option value="cycling">Cyclisme</option><option value="volleyball">Volley-ball</option><option value="handball">Handball</option></select><span class="tag" id="liveUpdated">Jamais actualisé</span></div>
+  <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+   <div class="card"><div class="k">Flux interrogés</div><div class="v" id="feedCount">0</div></div>
+   <div class="card"><div class="k">Événements reçus</div><div class="v" id="liveEventCount">0</div></div>
+   <div class="card"><div class="k">Flux en erreur</div><div class="v" id="liveErrorCount">0</div></div>
+  </div>
+ </div>
+ <div class="section"><h2>Événements et résultats</h2><div class="tablewrap"><table><thead><tr><th>Sport</th><th>Compétition</th><th>Événement</th><th>Score / résultat</th><th>État</th><th>Source / fraîcheur</th></tr></thead><tbody id="liveRows"><tr><td colspan="6" class="muted">Clique sur « Actualiser les sources » pour interroger les flux publics.</td></tr></tbody></table></div></div>
+ <div class="section"><h2>État des connecteurs</h2><div class="tablewrap"><table><thead><tr><th>Connecteur</th><th>Couverture</th><th>Statut</th><th>Détail</th></tr></thead><tbody id="feedRows"></tbody></table></div></div>
+ <div class="section notice"><b>Limites des connecteurs :</b> ESPN est un flux public non documenté ; les endpoints MLB et NHL sont également non documentés. Jolpica est communautaire et OpenF1 a des conditions de licence spécifiques. Ces connecteurs sont expérimentaux, peuvent changer ou bloquer les requêtes navigateur (CORS). Une réponse HTTP valide ne constitue pas une autorisation de redistribution. Aucun flux ne doit être considéré comme garanti.
+</section>
+
+
+<section id="database" class="hidden">
+ <div class="section card">
+  <div class="top"><div><h2>Base sportive centralisée</h2><p class="muted">Import de données réelles pour les 18 disciplines. Les informations importées restent dans cette session navigateur ; elles ne sont pas envoyées à un serveur.</p></div><div class="toolbar"><button class="action" id="downloadSchema">Télécharger le modèle JSON</button><button class="action" id="importDataBtn">Importer des données</button><input id="dataFile" type="file" accept=".json,application/json" class="hidden"></div></div>
+  <div class="notice"><b>Format d'import commun :</b> chaque ligne doit indiquer le sport, le type de donnée, la date, la source et les champs correspondants. Les données sans source ou sans horodatage sont signalées. Aucun chiffre n'est prérempli artificiellement.</div>
+  <div class="grid">
+   <div class="card"><div class="k">Lignes importées</div><div class="v" id="dbCount">0</div></div>
+   <div class="card"><div class="k">Disciplines alimentées</div><div class="v" id="dbSports">0 / 18</div></div>
+   <div class="card"><div class="k">Lignes à vérifier</div><div class="v" id="dbWarnings">0</div></div>
+  </div>
+ </div>
+ <div class="toolbar">
+  <select id="dbSport"><option value="all">Tous les sports</option></select>
+  <select id="dbType"><option value="all">Tous les types</option><option value="result">Résultats</option><option value="standing">Classements</option><option value="athlete">Athlètes</option><option value="availability">Blessures / absences</option><option value="stat">Statistiques</option><option value="odds">Cotes</option></select>
+  <input id="dbSearch" placeholder="Rechercher une équipe, un athlète, une compétition…">
+  <button class="action" id="clearData">Vider la session</button>
+ </div>
+ <div class="section"><h2>Données importées</h2><div class="tablewrap"><table><thead><tr><th>Sport</th><th>Type</th><th>Compétition</th><th>Équipe / athlète / événement</th><th>Donnée</th><th>Date</th><th>Source</th><th>Qualité</th></tr></thead><tbody id="dbRows"><tr><td colspan="8" class="muted">Aucune donnée importée. Télécharge le modèle JSON pour connaître la structure attendue.</td></tr></tbody></table></div></div>
+</section>
+
+<section id="today" class="hidden">
+<div class="top"><div><div class="brand">CENTRE DES MARCHÉS</div><h2>Paris disponibles aujourd’hui</h2><p class="sub">Vue filtrée sur les événements et marchés effectivement proposés par les sources connectées.</p></div><span class="tag" id="todayDate"></span></div>
+<div class="notice"><b>État actuel :</b> les cotes gratuites intégrables sont limitées. Le connecteur The Odds API proposé ici couvre uniquement NBA et MLB, marchés vainqueur, bookmakers américains, quota annoncé de 25 requêtes/jour. Il ne fournit pas Betclic. Les clés API restent côté serveur, jamais dans cette page.</div>
+<div class="section card">
+ <h3>Connexion au collecteur public</h3>
+ <p class="muted">Après déploiement du Worker Cloudflare fourni avec le projet, colle ici son URL publique. Aucun secret ne doit être saisi dans ce champ.</p>
+ <div class="toolbar"><input id="apiBase" placeholder="https://mon-collecteur.nom.workers.dev" style="min-width:260px;flex:1"><button class="action" id="saveApiBase">Enregistrer l’URL</button><button class="action" id="loadServerOdds">Charger les cotes</button><button class="action" id="loadServerScores">Charger les scores</button></div>
+ <div class="muted" id="serverStatus">Collecteur non configuré.</div>
+</div>
+<div class="toolbar">
+<select id="daySport"><option value="all">Tous les sports</option><option value="tennis">Tennis</option><option value="ski">Ski alpin</option><option value="snooker">Snooker</option><option value="speedway">Speedway</option></select>
+<select id="dayStatus"><option value="all">Tous les statuts</option><option value="prematch">À venir</option><option value="live">En direct</option><option value="finished">Terminés</option></select>
+<select id="dayMarket"><option value="all">Tous les marchés</option><option value="winner">Vainqueur</option><option value="handicap">Handicap</option><option value="totals">Total / over-under</option><option value="player">Marché joueur</option></select>
+<button class="action" id="importBtn">Importer un flux JSON</button><input type="file" id="jsonFile" accept=".json,application/json" class="hidden">
+</div>
+<div class="grid">
+<div class="card"><div class="k">Événements aujourd’hui</div><div class="v" id="eventCount">0</div><div class="k">Événements reçus</div></div>
+<div class="card"><div class="k">Marchés disponibles</div><div class="v" id="marketCount">0</div><div class="k">Marchés avec cote</div></div>
+<div class="card"><div class="k">Sports au catalogue</div><div class="v">18</div><div class="k">Couverture réelle variable selon les sources</div></div>
+<div class="card"><div class="k">Dernière collecte</div><div class="v" style="font-size:18px" id="lastSync">—</div><div class="k">Heure locale Martinique</div></div>
+</div>
+<div class="section"><h2>Événements et cotes disponibles via les sources connectées</h2><div class="tablewrap"><table><thead><tr><th>Heure</th><th>Sport / compétition</th><th>Rencontre</th><th>Marché</th><th>Choix</th><th>Cote</th><th>Opérateur / source</th><th>Statut</th></tr></thead><tbody id="todayRows"><tr><td colspan="8" class="muted">Aucun flux de paris connecté. Importe un JSON de marchés ou connecte un fournisseur côté serveur pour afficher les offres du jour.</td></tr></tbody></table></div></div>
+<div class="section two">
+<div class="card"><h2>Format d’import accepté</h2><p class="muted">Un tableau JSON d’événements. Chaque événement peut contenir plusieurs marchés et plusieurs sélections.</p><pre style="white-space:pre-wrap;color:#b8d7e8;font-size:12px">[
+  {
+    "sport":"tennis",
+    "competition":"ATP",
+    "start":"2026-12-25T18:00:00-04:00",
+    "event":"Joueur A vs Joueur B",
+    "status":"prematch",
+    "markets":[{
+      "type":"winner",
+      "name":"Vainqueur",
+      "selections":[
+        {"name":"Joueur A","odds":1.85},
+        {"name":"Joueur B","odds":2.00}
+      ],
+      "bookmaker":"Source"
+    }]
+  }
+]</pre></div>
+<div class="card"><h2>Règles d’affichage</h2><ul class="list"><li>Heures converties en heure locale de Martinique.</li><li>Un marché n’apparaît que si sa cote est présente et numérique.</li><li>La source et l’heure de collecte sont conservées.</li><li>Les événements sans pari restent visibles uniquement dans les pages statistiques, pas dans cette liste.</li><li>Aucune recommandation de mise ni promesse de rentabilité.</li></ul></div>
+</div>
+</section>
+<section id="detail" class="hidden">
+<div class="top"><div><div class="brand" id="sporttag">SPORT</div><h2 id="sporttitle">Sport</h2><p class="sub" id="sportdesc"></p></div><button id="back">← Vue générale</button></div>
+<div class="toolbar"><input id="search" placeholder="Rechercher dans les données importées"><select id="period"><option>Saison en cours</option><option>30 derniers jours</option><option>Historique complet</option></select><select id="kind"><option>Toutes les données</option><option>Résultats</option><option>Classements</option><option>Blessures / absences</option></select><button class="action" id="openDatabase">Gérer les données</button></div>
+<div class="grid" id="metrics"></div>
+<div class="section"><h2>Compétitions suivies</h2><div class="tablewrap"><table><thead><tr><th>Compétition</th><th>Périmètre</th><th>Statistiques à intégrer</th><th>Disponibilité envisagée</th></tr></thead><tbody id="events"></tbody></table></div></div>
+<div class="section"><h2>Fiches athlètes / participants</h2><div class="tablewrap"><table><thead><tr><th>Participant</th><th>Victoires</th><th>Défaites</th><th>Ratio</th><th>Classement / forme</th><th>Disponibilité</th></tr></thead><tbody><tr><td colspan="6" class="muted">En attente de connexion des sources. Les données ne sont pas inventées.</td></tr></tbody></table></div></div>
+<p class="foot">« Non disponible » ne signifie pas zéro. Les blessures ne seront affichées que si elles sont confirmées par une source publique fiable.</p>
+</section>
+<section id="sources" class="hidden">
+<h2>Plan d'intégration des données</h2>
+<p class="sub">Sources gratuites à privilégier, avec leurs limites connues.</p>
+<div class="sourcegrid section">
+<div class="card source"><div class="top"><h3>🎾 Tennis — ESPN</h3><span class="pill warn">Non officiel</span></div><p>Flux de scores ATP/WTA et Grand Chelem accessibles publiquement, sans garantie de service ni licence de redistribution. Utilisation à valider avant publication.</p><a href="https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard" target="_blank" rel="noopener">Exemple flux ATP ↗</a><a href="https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard" target="_blank" rel="noopener">Exemple flux WTA ↗</a><p><b>À couvrir :</b> matchs, scores par set, calendrier, résultats. Les blessures et statistiques avancées demandent des sources distinctes.</p></div>
+<div class="card source"><div class="top"><h3>🎿 Ski — FIS Public API</h3><span class="pill">Officiel</span></div><p>Données publiques pour les points FIS, les compétiteurs et le calendrier. Usage non commercial possible selon les conditions FIS.</p><a href="https://www.fis-ski.com/inside-fis/document-library/fis-data-access-for-developers" target="_blank" rel="noopener">Conditions et accès développeurs FIS ↗</a><p><b>Limite :</b> pas de live timing/résultats live ni de base historique complète dans l'accès public standard.</p></div>
+<div class="card source"><div class="top"><h3>🎱 Snooker — snooker.org</h3><span class="pill">Gratuit sous conditions</span></div><p>API JSON pour joueurs, événements, matches, résultats récents, matches en cours, classements et confrontations.</p><a href="https://api.snooker.org/?rt=" target="_blank" rel="noopener">API et documentation ↗</a><p><b>Condition :</b> demander un identifiant X-Requested-By, créditer snooker.org et rester dans un usage non commercial.</p></div>
+<div class="card source"><div class="top"><h3>🏁 Speedway — FIM</h3><span class="pill off">À investiguer</span></div><p>On utilisera les résultats et classements publiés par les organisateurs officiels. Aucune API publique gratuite et documentée n'est validée pour le moment.</p><a href="https://www.fim-moto.com/" target="_blank" rel="noopener">Site officiel FIM ↗</a><p><b>Limite :</b> pas de scraping automatisé sans autorisation. Saisie/import manuel possible au démarrage.</p></div>
+</div>
+<div class="section card"><h2>Paris / cotes — stratégie retenue</h2>
+<p><b>Priorité 1 :</b> flux de cotes gratuit et légalement réutilisable couvrant réellement tennis, ski alpin, snooker et speedway. À ce stade, aucun fournisseur gratuit vérifié ne garantit les quatre disciplines et les marchés bookmakers.</p>
+<p><b>Priorité 2 :</b> adaptateurs séparés par sport : résultats gratuits d’un côté, cotes du bookmaker/agrégateur de l’autre. Pour le tennis, Live Tennis API propose un accès gratuit aux scores et fixtures mais réserve les cotes aux offres payantes. Pour snooker, snooker.org fournit les données de compétition, pas les marchés de paris.</p>
+<p><b>À ne pas confondre :</b> les endpoints publics d’Odds-API.io permettent de vérifier sports/bookmakers/marchés, mais les nouvelles clés gratuites sont suspendues et les cotes nécessitent une offre payante.</p>
+<p><a href="https://livetennisapi.com/pricing" target="_blank" rel="noopener">Tarifs Live Tennis API ↗</a> · <a href="https://odds-api.io/pricing/free" target="_blank" rel="noopener">État de l’offre Odds-API.io ↗</a> · <a href="https://live2sport.com/sports-api.php" target="_blank" rel="noopener">Live2Sport (à tester sport par sport) ↗</a></p>
+</div>
+<div class="section card"><h2>Règles techniques obligatoires</h2><ul class="list"><li>Les clés privées éventuelles restent côté serveur, jamais dans le code public du navigateur.</li><li>Respect des quotas, conditions d'utilisation, crédits et restrictions de redistribution de chaque source.</li><li>Conservation d'un historique de résultats avec identifiants stables pour éviter les doublons.</li><li>Chaque statistique porte une source, une date de collecte et un statut de fiabilité.</li><li>Les blessures ne sont pas déduites d'une absence ou d'un forfait : elles nécessitent une confirmation explicite.</li><li>Un flux en retard ou indisponible est signalé, sans afficher de faux indicateur « live ».</li></ul></div>
+<div class="section card"><h2>Prochaine étape technique</h2><p>1. Créer le dépôt public/privé du code et publier l'interface.</p><p>2. Mettre en place le service de collecte et la base historique.</p><p>3. Connecter snooker.org et les données FIS publiques, puis tester les flux tennis.</p><p>4. Ajouter le Speedway dès qu'une source exploitable et autorisée est identifiée.</p><p class="muted">Cette V2 décrit le plan et fournit les accès aux sources. Elle ne prétend pas encore interroger ces services ni synchroniser des données en direct.</p></div>
+</section>
+
+
+<section id="audit" class="hidden">
+ <div class="section card">
+  <h2>Règle de fiabilité des données</h2>
+  <p class="muted">Les sources ci-dessous sont classées selon leur nature. « Expérimental » signifie qu'un endpoint répond publiquement ou qu'une documentation existe, pas que la couverture est complète ni que la redistribution est autorisée.</p>
+  <div class="grid">
+   <div class="card"><div class="k">Niveau A</div><b>Source officielle documentée</b><p class="muted">Priorité : API ou données publiées par la ligue/fédération avec conditions de réutilisation identifiables.</p></div>
+   <div class="card"><div class="k">Niveau B</div><b>Source publique non documentée</b><p class="muted">À tester techniquement ; fragile et droits de réutilisation à clarifier.</p></div>
+   <div class="card"><div class="k">Niveau C</div><b>Résultats officiels à consulter</b><p class="muted">Saisie/import ou collecte autorisée ; pas de promesse de direct.</p></div>
+  </div>
+ </div>
+ 
+ <div class="section card">
+  <h2>Registre des sources par discipline</h2>
+  <p class="muted">Pistes documentaires à vérifier avant toute collecte automatisée. « Source officielle » désigne un point de départ institutionnel, pas une autorisation générale de republication. Les flux privés, pages protégées et endpoints non documentés ne sont pas exploités.</p>
+  <div class="tablewrap"><table><thead><tr><th>Sport</th><th>Source prioritaire à intégrer</th><th>Données envisageables</th><th>Statut dans cette version</th></tr></thead><tbody id="sourceRegister"></tbody></table></div>
+ </div>
+ <div class="section card">
+  <h2>Ce qui est réellement automatisé</h2>
+  <ul class="list">
+   <li><b>F1 :</b> Jolpica — classement pilotes de la saison en cours, sous réserve de disponibilité.</li>
+   <li><b>MLB :</b> calendrier et scores de la journée via endpoint public non documenté.</li>
+   <li><b>NHL, NBA, NFL et Premier League :</b> tableaux de scores ESPN publics non documentés, couverture limitée aux ligues sélectionnées.</li>
+   <li><b>Autres sports :</b> pas de flux live intégré à ce stade. Import possible dans la base centralisée.</li>
+  </ul>
+  <p class="muted">Aucune connexion Betclic ou Winamax n'est incluse. Les cotes doivent venir d'un flux dont l'accès et la redistribution sont autorisés, ou d'un import fourni par l'utilisateur. Les absences sont enregistrées uniquement si la source les confirme explicitement.</p>
+ </div>
+<div class="section card">
+  <h2>Architecture retenue pour rester à 0 €</h2>
+  <ol class="list">
+   <li><b>Interface statique :</b> site responsive hébergé gratuitement.</li>
+   <li><b>Connecteurs indépendants :</b> un adaptateur par ligue ou fournisseur, jamais une API unique imposée aux 18 sports.</li>
+   <li><b>Cache et horodatage :</b> conserver la date de l'événement, l'heure de collecte, la source et le statut de fraîcheur.</li>
+   <li><b>Collecte côté serveur :</b> nécessaire à terme pour protéger les clés et éviter les limites/CORS du navigateur. Les quotas gratuits d'un hébergeur doivent être vérifiés avant de promettre une fréquence.</li>
+   <li><b>Marchés de paris :</b> module isolé. Betclic/Winamax uniquement avec un flux autorisé ou import manuel ; aucune cote simulée.</li>
+  </ol>
+ </div>
+
+  <div class="section">
+    <h2>Plan d’alimentation des 18 disciplines</h2>
+    <p class="muted">Audit documentaire réalisé le 25/12/2026. « Gratuit » ne signifie pas automatiquement temps réel, redistribution autorisée ou couverture exhaustive. Les niveaux ci-dessous décrivent ce qui est publiquement documenté, pas une connexion déjà active.</p>
+    <div class="notice"><b>Limite structurante :</b> aucune source gratuite unique vérifiée ne couvre les 18 disciplines avec résultats, classements, statistiques individuelles, blessures et cotes. La stratégie retenue est multi-sources, avec un statut et un horodatage par donnée.</div>
+    <div class="tablewrap"><table style="min-width:850px"><thead><tr><th>Discipline</th><th>Source gratuite candidate</th><th>Ce qu’on peut raisonnablement viser</th><th>État</th></tr></thead><tbody>
+      <tr><td>Football</td><td>ESPN (API non documentée), OpenLigaDB (championnats allemands), DataSportAPI</td><td>Scores, calendrier, classements selon compétition; historique plus facile que blessures.</td><td><span class="pill warn">À intégrer / valider</span></td></tr>
+      <tr><td>Basket-ball</td><td>EuroLeague API publique; ESPN; DataSportAPI</td><td>EuroLeague/EuroCup et compétitions US selon source; résultats et stats variables.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Hockey sur glace</td><td>NHL Web API; ESPN; DataSportAPI</td><td>NHL: calendrier, résultats, équipes et joueurs; autres ligues à compléter.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Baseball</td><td>MLB Stats API; ESPN; DataSportAPI</td><td>MLB et MiLB: calendrier, résultats, effectifs et statistiques.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Biathlon</td><td>IBU / résultats officiels; données FIS à vérifier selon épreuve</td><td>Calendrier, classements et résultats publiés; API libre stable non confirmée.</td><td><span class="tag">Recherche spécifique</span></td></tr>
+      <tr><td>Boxe</td><td>DataSportAPI; résultats des organisateurs / fédérations</td><td>Combats et résultats; palmarès consolidé et statistiques détaillées à vérifier.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Cyclisme</td><td>DataSportAPI; organisateurs et UCI</td><td>Courses, étapes et résultats; suivi live selon épreuve et source.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Football américain</td><td>ESPN; NCAA; Sleeper (fantasy NFL); DataSportAPI hors couverture confirmée</td><td>NFL/NCAA: scores, calendrier, classements; données joueurs selon source.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Formule 1</td><td>Jolpica F1; OpenF1</td><td>Résultats, classements et historique; OpenF1 fournit des données de sessions/telemetry, disponibilité selon session.</td><td><span class="pill">Bonne base gratuite</span></td></tr>
+      <tr><td>Golf</td><td>ESPN; organisateurs de circuits</td><td>Calendrier et résultats de certains circuits; statistiques détaillées à valider.</td><td><span class="tag">Recherche spécifique</span></td></tr>
+      <tr><td>Handball</td><td>DataSportAPI; fédérations et organisateurs</td><td>Résultats et calendriers; couverture ligue par ligue à vérifier.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>MMA</td><td>ESPN; UFCStats (statistiques UFC); DataSportAPI</td><td>Combats et statistiques UFC; autres organisations à compléter.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Rugby XIII / XV</td><td>DataSportAPI; ESPN; fédérations / ligues</td><td>Résultats et calendrier; distinguer impérativement XIII et XV dans la base.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Ski alpin</td><td>FIS / résultats officiels</td><td>Calendrier, classements et résultats; flux live gratuit et stable à confirmer.</td><td><span class="tag">Recherche spécifique</span></td></tr>
+      <tr><td>Snooker</td><td>snooker.org</td><td>Calendrier, tableaux et résultats; statistiques frame par frame selon disponibilité.</td><td><span class="pill warn">À tester</span></td></tr>
+      <tr><td>Speedway</td><td>FIM / organisateurs de championnats</td><td>Résultats et classements publiés; API ouverte uniforme non confirmée.</td><td><span class="tag">Recherche spécifique</span></td></tr>
+      <tr><td>Tennis</td><td>ESPN; DataSportAPI; flux officiels ATP/WTA à vérifier</td><td>Calendrier et résultats; couverture des circuits et statistiques point par point variable.</td><td><span class="pill warn">Partiel</span></td></tr>
+      <tr><td>Volley-ball</td><td>DataSportAPI; fédérations et organisateurs</td><td>Résultats et calendriers; statistiques par joueuse/joueur selon compétition.</td><td><span class="pill warn">Partiel</span></td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="section two">
+    <div class="card"><h2>Socle multi-sports candidat</h2>
+      <p><b>DataSportAPI est retirée des connecteurs automatiques.</b> Son offre gratuite orientée résultats différés ne répond pas au besoin de suivi en direct. Elle pourra être réévaluée uniquement si ses limites, ses données et ses droits correspondent réellement au projet.</p>
+      <p><a href="https://datasportapi.com/documentation/quick-start" target="_blank" rel="noopener">Documentation et quotas ↗</a></p>
+    </div>
+    <div class="card"><h2>Sources publiques sans clé</h2>
+      <p>Un catalogue de sources identifie notamment NHL, MLB, Jolpica F1, OpenF1, EuroLeague, ESPN et TheSportsDB. Plusieurs endpoints ESPN sont non documentés et peuvent changer sans préavis.</p>
+      <p><a href="https://mcp-sport-hub.com/en/sources/" target="_blank" rel="noopener">Catalogue des sources ↗</a></p>
+    </div>
+  </div>
+  <div class="section card">
+    <h2>Paris Betclic / Winamax</h2>
+    <p>Un agrégateur documente la présence de Betclic FR et Winamax FR dans son catalogue. Cela ne prouve ni gratuité, ni accès sans clé, ni autorisation de redistribution. L’API publique de Betclic repérée dans des projets tiers n’est pas une API développeur officiellement documentée; je ne la branche donc pas comme dépendance fiable. Winamax n’expose pas de portail API développeur public documenté.</p>
+    <p><a href="https://the-odds-api.com/sports-odds-data/bookmaker-apis.html" target="_blank" rel="noopener">Liste des bookmakers de The Odds API ↗</a></p>
+    <p><b>Décision :</b> la page « Paris du jour » reste vide tant qu’un flux autorisé n’est pas connecté. Aucun scraping de compte privé et aucune cote inventée. L’import JSON manuel reste disponible.</p>
+  </div>
+  <div class="section card">
+    <h2>Ordre de développement réaliste</h2>
+    <ol class="list">
+      <li>Créer un modèle commun : sport, compétition, événement, participants, score, statistiques, source, heure de collecte, fraîcheur.</li>
+      <li>Connecter les sources stables et gratuites d’abord : NHL, MLB, F1, EuroLeague et les résultats multi-sports disponibles.</li>
+      <li>Ajouter les adaptateurs par discipline et afficher explicitement les trous de couverture.</li>
+      <li>Ajouter les blessures seulement à partir d’annonces officielles ou de médias fiables, avec date et lien.</li>
+      <li>Ajouter les cotes uniquement après validation d’un accès compatible avec l’usage et le partage public de l’application.</li>
+    </ol>
+  </div>
+</section>
+
+<div class="foot">Sports Data Center · Prototype V5 · Projet indépendant, non affilié aux fédérations ou organisateurs.</div>
+</main>
+<script>
+const data={football:{tag:"FOOTBALL",title:"Football",desc:"Championnats nationaux, coupes, compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},basket:{tag:"BASKET-BALL",title:"Basket-ball",desc:"NBA, WNBA, EuroLeague et compétitions nationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},hockey:{tag:"HOCKEY SUR GLACE",title:"Hockey sur glace",desc:"NHL, ligues européennes et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},baseball:{tag:"BASEBALL",title:"Baseball",desc:"MLB et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},biathlon:{tag:"BIATHLON",title:"Biathlon",desc:"Coupe du monde, championnats et courses.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},boxe:{tag:"BOXE",title:"Boxe",desc:"Combats, catégories, palmarès et résultats.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},cyclisme:{tag:"CYCLISME",title:"Cyclisme",desc:"Courses par étapes, classiques et grands tours.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},footballamericain:{tag:"FOOTBALL AMÉRICAIN",title:"Football américain",desc:"NFL et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},f1:{tag:"FORMULE 1",title:"Formule 1",desc:"Grands Prix, qualifications, pilotes et constructeurs.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},golf:{tag:"GOLF",title:"Golf",desc:"PGA Tour, DP World Tour et tournois majeurs.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},handball:{tag:"HANDBALL",title:"Handball",desc:"Championnats, coupes et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},mma:{tag:"MMA",title:"MMA",desc:"UFC et autres organisations suivies.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},rugby:{tag:"RUGBY XIII / XV",title:"Rugby XIII / XV",desc:"Championnats et compétitions des deux codes.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},volley:{tag:"VOLLEY-BALL",title:"Volley-ball",desc:"Ligues nationales et compétitions internationales.",metrics:[["Compétitions","À configurer"],["Résultats","Historique"],["Classements","Selon discipline"],["Disponibilité","Sources à connecter"]],events:[["Compétitions principales","À définir","Résultats, classements et statistiques propres au sport","Sources officielles / API gratuites à identifier"]]},
+tennis:{tag:"TENNIS",title:"Tennis — ATP / WTA",desc:"Open d’Australie H/F · Roland-Garros H/F · Wimbledon H/F · US Open H/F · Saison ATP · Saison WTA · United Cup.",metrics:[["Circuits","ATP + WTA"],["Grand Chelem","4 tournois"],["Indicateurs","Aces · breaks · sets"],["Santé","Sources à trouver"]],events:[["Saison ATP","Hommes","Victoires, défaites, classement, scores par set","ESPN public · licence à vérifier"],["Saison WTA","Femmes","Victoires, défaites, classement, scores par set","ESPN public · licence à vérifier"],["Open d’Australie","Hommes + Femmes","Tableaux, scores et résultats","ESPN / organisateur"],["Roland-Garros","Hommes + Femmes","Tableaux, scores et résultats","ESPN / organisateur"],["Wimbledon","Hommes + Femmes","Tableaux, scores et résultats","ESPN / organisateur"],["US Open","Hommes + Femmes","Tableaux, scores et résultats","ESPN / organisateur"],["United Cup","Compétition mixte / équipes","Résultats par rencontre et pays","ESPN / organisateur"]]},
+ski:{tag:"SKI ALPIN FÉMININ",title:"Coupe du monde de ski alpin — femmes",desc:"Suivi individuel des skieuses, courses, disciplines, points et classements.",metrics:[["Disciplines","DH · SG · GS · SL"],["Résultats","Temps · écarts"],["Classements","Général + discipline"],["Santé","Sources à trouver"]],events:[["Coupe du monde F.","Femmes","Points FIS, athlètes, calendrier; résultats selon accès","FIS Public API / fichiers publics"]]},
+snooker:{tag:"SNOOKER",title:"Snooker — circuit mondial",desc:"Joueurs, matches, frames, breaks, centuries et classements.",metrics:[["Événements","Championnat du monde"],["Événements","The Masters"],["Statistiques","Centuries · breaks"],["Match","Frames · H2H"]],events:[["Championnat du monde","Hommes","Scores, frames, breaks, centuries, tableaux","snooker.org API"],["The Masters","Hommes","Scores, frames, breaks, statistiques","snooker.org API"]]},
+speedway:{tag:"SPEEDWAY",title:"Speedway — Championnat du monde",desc:"Pilotes, manches, points, résultats de meetings et classement général.",metrics:[["Circuit","Championnat du monde"],["Performance","Points · manches"],["Classement","Général saison"],["Santé","Sources à trouver"]],events:[["Championnat du monde","Pilotes","Points, manches, finales, classement, H2H","FIM / organisateurs — à valider"]]}}
+const tabs=[...document.querySelectorAll(".tab")],audit=document.getElementById("audit"),live=document.getElementById("live"),overview=document.getElementById("overview"),detail=document.getElementById("detail"),sources=document.getElementById("sources"),today=document.getElementById("today");
+let importedEvents=[];
+function activate(tab){if(audit)audit.classList.toggle("hidden",tab!=="audit");if(live)live.classList.toggle("hidden",tab!=="live");overview.classList.toggle("hidden",tab!=="overview");detail.classList.toggle("hidden",tab!=="detail");sources.classList.toggle("hidden",tab!=="sources");today.classList.toggle("hidden",tab!=="today");document.getElementById("database").classList.toggle("hidden",tab!=="database");tabs.forEach(t=>t.classList.toggle("active",t.dataset.tab===tab));}
+function renderToday(){
+ const sport=document.getElementById("daySport").value,status=document.getElementById("dayStatus").value,market=document.getElementById("dayMarket").value;
+ const rows=[];
+ importedEvents.filter(e=>(sport==="all"||e.sport===sport)&&(status==="all"||e.status===status)).forEach(e=>{
+  (e.markets||[]).filter(m=>market==="all"||m.type===market).forEach(m=>(m.selections||[]).forEach(s=>{
+   if(typeof s.odds!=="number"||!Number.isFinite(s.odds))return;
+   const d=new Date(e.start); rows.push({time:isNaN(d)? "—":d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Martinique"}),sport:e.sport||"—",competition:e.competition||"—",event:e.event||"—",market:m.name||m.type||"—",selection:s.name||"—",odds:s.odds,source:m.bookmaker||e.source||"Import JSON",status:e.status||"unknown"});
+  }));
+ });
+ document.getElementById("eventCount").textContent=new Set(rows.map(r=>r.event)).size;
+ document.getElementById("marketCount").textContent=rows.length;
+ document.getElementById("lastSync").textContent=importedEvents.length?new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Martinique"}):"—";
+ document.getElementById("todayRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${r.time}</td><td>${r.sport} · ${r.competition}</td><td>${r.event}</td><td>${r.market}</td><td>${r.selection}</td><td><b>${r.odds.toFixed(2)}</b></td><td>${r.source}</td><td>${r.status}</td></tr>`).join(""):'<tr><td colspan="8" class="muted">Aucun marché correspondant reçu. Aucun événement ou aucune cote n’est inventé.</td></tr>';
+}
+document.getElementById("todayDate").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZone:"America/Martinique"});
+["daySport","dayStatus","dayMarket"].forEach(id=>document.getElementById(id).addEventListener("change",renderToday));
+document.getElementById("importBtn").onclick=()=>document.getElementById("jsonFile").click();
+document.getElementById("jsonFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed))throw new Error("Le JSON doit être un tableau.");importedEvents=parsed;renderToday();}catch(err){alert("Import impossible : "+err.message)}});
+
+
+// Collecteurs publics : aucun identifiant privé requis. Chaque source est interrogée séparément.
+const feedSpecs=[
+ {id:"f1",name:"Jolpica F1",sport:"f1",coverage:"Formule 1 · classements et derniers résultats",url:"https://api.jolpi.ca/ergast/f1/current/driverstandings.json?limit=100",parse:j=>{const x=j?.MRData?.StandingsTable?.StandingsLists?.[0];return (x?.DriverStandings||[]).map(d=>({competition:"Championnat du monde F1",event:`${d.position}. ${d.Driver.givenName} ${d.Driver.familyName} (${d.Constructors?.[0]?.name||"—"})`,score:`${d.points} pts · ${d.wins} victoire(s)`,state:"Classement saison"}));}},
+ {id:"mlb",name:"MLB Stats API",sport:"baseball",coverage:"Baseball · calendrier MLB du jour",url:()=>`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${new Date().toISOString().slice(0,10)}&hydrate=team,linescore`,parse:j=>(j?.dates||[]).flatMap(d=>(d.games||[]).map(g=>({competition:g.league?.name||"MLB",event:`${g.teams?.away?.team?.name||"Équipe extérieure"} – ${g.teams?.home?.team?.name||"Équipe domicile"}`,score:g.teams?.away?.score!=null?`${g.teams.away.score} – ${g.teams.home.score}`:"—",state:g.status?.detailedState||"Programmé"})))},
+ {id:"nhl",name:"ESPN public scoreboard",sport:"hockey",coverage:"Hockey · NHL du jour",url:()=>`https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=${new Date().toISOString().slice(0,10).replaceAll("-","")}`,parse:j=>espnEvents(j)},
+ {id:"nba",name:"ESPN public scoreboard",sport:"basket",coverage:"Basket-ball · NBA du jour",url:()=>`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${new Date().toISOString().slice(0,10).replaceAll("-","")}`,parse:j=>espnEvents(j)},
+ {id:"nfl",name:"ESPN public scoreboard",sport:"footballamericain",coverage:"Football américain · NFL du jour",url:()=>`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${new Date().toISOString().slice(0,10).replaceAll("-","")}`,parse:j=>espnEvents(j)},
+ {id:"soccer",name:"ESPN public scoreboard",sport:"football",coverage:"Football · compétitions sélectionnées (Premier League)",url:()=>`https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=${new Date().toISOString().slice(0,10).replaceAll("-","")}`,parse:j=>espnEvents(j)}
+];
+
+function espnEvents(j){return (j?.events||[]).map(e=>{const c=e.competitions?.[0],cs=c?.competitors||[],a=cs.find(x=>x.homeAway==="away"),h=cs.find(x=>x.homeAway==="home");return {competition:e.league?.name||j.leagues?.[0]?.name||"Compétition",event:`${a?.team?.displayName||"—"} – ${h?.team?.displayName||"—"}`,score:a?.score!=null?`${a.score} – ${h?.score}`:"—",state:c?.status?.type?.detail||c?.status?.type?.name||"À venir"};});}
+let liveCache=[];
+async function refreshLive(){
+ const btn=document.getElementById("refreshLive");btn.disabled=true;btn.textContent="Actualisation…";
+ const filter=document.getElementById("liveSport").value,rows=[],states=[];
+ const specs=feedSpecs.filter(f=>filter==="all"||f.sport===filter);
+ for(const f of specs){
+  try{
+   const url=typeof f.url==="function"?f.url():f.url;
+   const res=await fetch(url,{headers:{Accept:"application/json"}});
+   if(!res.ok)throw new Error(`HTTP ${res.status}`);
+   const json=await res.json(),items=f.parse(json)||[];
+   items.forEach(x=>rows.push({...x,sport:f.sport,source:f.name,received:new Date()}));
+   states.push({name:f.name,coverage:f.coverage,status:"OK",detail:`${items.length} ligne(s) reçue(s)`});
+  }catch(err){states.push({name:f.name,coverage:f.coverage,status:"Erreur / indisponible",detail:err.message});}
+ }
+ const merged=rows;
+ liveCache=merged;
+ document.getElementById("feedCount").textContent=specs.length;
+ document.getElementById("liveEventCount").textContent=merged.length;
+ document.getElementById("liveErrorCount").textContent=states.filter(x=>x.status!=="OK").length;
+ document.getElementById("liveUpdated").textContent="Actualisé à "+new Date().toLocaleTimeString("fr-FR",{timeZone:"America/Martinique"});
+ const names={football:"Football",basket:"Basket-ball",hockey:"Hockey sur glace",baseball:"Baseball",footballamericain:"Football américain",f1:"Formule 1"};
+ document.getElementById("liveRows").innerHTML=merged.length?merged.map(r=>`<tr><td>${names[r.sport]||r.sport}</td><td>${r.competition}</td><td>${r.event}</td><td><b>${r.score}</b></td><td>${r.state}</td><td>${r.source} · ${(typeof r.received==="string"?new Date(r.received).toLocaleString("fr-FR",{timeZone:"America/Martinique"}):r.received.toLocaleTimeString("fr-FR",{timeZone:"America/Martinique"}))}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement retourné pour la date choisie ou accès bloqué. Cela ne signifie pas qu’aucun match n’existe.</td></tr>';
+ document.getElementById("feedRows").innerHTML=states.map(x=>`<tr><td>${x.name}</td><td>${x.coverage}</td><td><span class="pill ${x.status==="OK"?"":"warn"}">${x.status}</span></td><td>${x.detail}</td></tr>`).join("");
+ btn.disabled=false;btn.textContent="↻ Actualiser les sources";
+}
+document.getElementById("refreshLive").addEventListener("click",refreshLive);
+document.getElementById("liveSport").addEventListener("change",()=>{if(liveCache.length)refreshLive();});
+
+function show(key){
+ const d=data[key];if(!d)return;
+ activate("detail");
+ document.getElementById("sporttag").textContent=d.tag;
+ document.getElementById("sporttitle").textContent=d.title;
+ document.getElementById("sportdesc").textContent=d.desc;
+ const rows=databaseRows.filter(r=>r.sport===key);
+ const countBy=t=>rows.filter(r=>r.type===t).length;
+ document.getElementById("metrics").innerHTML=[
+  ["Résultats",countBy("result")],["Classements",countBy("standing")],["Athlètes",countBy("athlete")],["Absences confirmées",countBy("availability")]
+ ].map(x=>`<div class="card"><div class="k">${x[0]}</div><div class="v" style="font-size:24px">${x[1]}</div><div class="k">Lignes importées</div></div>`).join("");
+ const allRows=rows.map(r=>[typeNames[r.type]||r.type,r.competition||"—",r.event||r.name||r.athlete||r.team||"—",r.date||"—",r.source||"Source absente"]);
+ const base=(d.events||[]).map(x=>["Périmètre",x[0],x[1],x[3]||"—",x[2]]);
+ document.getElementById("events").innerHTML=(allRows.length?allRows:base).map(x=>`<tr>${x.map(v=>`<td>${escapeHTML(v)}</td>`).join("")}</tr>`).join("");
+}
+tabs.forEach(t=>t.addEventListener("click",()=>activate(t.dataset.tab)));document.querySelectorAll("[data-open]").forEach(x=>x.addEventListener("click",()=>show(x.dataset.open)));document.getElementById("back").onclick=()=>activate("overview");
+document.getElementById("search").addEventListener("input",e=>{const q=e.target.value.toLowerCase();document.querySelectorAll("#events tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q))});
+
+// V10 : appels au Worker public. Aucun secret fournisseur n'est conservé dans le navigateur.
+const apiBaseInput=document.getElementById("apiBase");
+const apiStatus=document.getElementById("serverStatus");
+const savedBase=localStorage.getItem("sdc_worker_url")||"";
+apiBaseInput.value=savedBase;
+function workerBase(){return apiBaseInput.value.trim().replace(/\/+$/,"");}
+document.getElementById("saveApiBase").addEventListener("click",()=>{
+ const value=workerBase();
+ if(value && !/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(value)){alert("Entre une URL HTTPS valide du Worker.");return;}
+ localStorage.setItem("sdc_worker_url",value);apiStatus.textContent=value?"URL du collecteur enregistrée sur cet appareil.":"Collecteur non configuré.";
+});
+async function workerGet(path){
+ const b=workerBase();if(!b)throw new Error("URL du Worker non configurée.");
+ const r=await fetch(b+path,{headers:{Accept:"application/json"}});
+ const j=await r.json();if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);return j;
+}
+document.getElementById("loadServerOdds").addEventListener("click",async()=>{
+ const b=workerBase();if(!b){apiStatus.textContent="Configure d’abord l’URL du Worker.";return;}
+ apiStatus.textContent="Récupération des marchés NBA / MLB…";
+ try{
+  const data=await workerGet("/api/odds");
+  const converted=[];
+  for(const ev of (data.events||[])){
+   const markets=[];
+   for(const book of (ev.bookmakers||[])) for(const m of (book.markets||[])){
+    markets.push({type:m.key==="h2h"?"winner":m.key,name:m.key==="h2h"?"Vainqueur":m.key,selections:(m.outcomes||[]).map(o=>({name:o.name,odds:Number(o.price)})),bookmaker:book.title});
+   }
+   converted.push({sport:ev.sport_key==="basketball_nba"?"basket":"baseball",competition:ev.sport_title,start:ev.commence_time,event:`${ev.away_team} – ${ev.home_team}`,status:new Date(ev.commence_time)>new Date()?"prematch":"live",markets,source:"The Odds API",collected_at:data.fetched_at});
+  }
+  importedEvents=converted;renderToday();
+  apiStatus.textContent=`${converted.length} événement(s) reçu(s). Source : The Odds API. Quota gratuit : 25 requêtes/jour partagé NBA + MLB.`;
+ }catch(e){apiStatus.textContent="Erreur cotes : "+e.message;}
+});
+document.getElementById("loadServerScores").addEventListener("click",async()=>{
+ if(!workerBase()){apiStatus.textContent="Configure d’abord l’URL du Worker.";return;}
+ apiStatus.textContent="Récupération des scores…";
+ try{
+  const data=await workerGet("/api/scores");
+  const rows=data.events||[];
+  document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.sport)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td><b>${escapeHTML(r.score)}</b></td><td>${escapeHTML(r.state)}</td><td>${escapeHTML(r.source)} · ${escapeHTML(data.fetched_at)}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement reçu.</td></tr>';
+  document.getElementById("liveEventCount").textContent=rows.length;
+  apiStatus.textContent=`${rows.length} événement(s) reçu(s) depuis les tableaux publics sélectionnés.`;
+  activate("live");
+ }catch(e){apiStatus.textContent="Erreur scores : "+e.message;}
+});
+
+</script>
+</body></html>
+// Base commune multi-sports : import explicite, sans données inventées.
+const sportMeta = [
+ ["football","Football","Football / Soccer","LFP, UEFA, FIFA, fédérations nationales","Calendriers, résultats, classements, compositions, statistiques d'équipes"],
+ ["basket","Basket-ball","Basketball","NBA, FIBA, EuroLeague, ligues nationales","Scores, classements, boxscores, joueurs, blessures confirmées"],
+ ["hockey","Hockey sur glace","Ice hockey","NHL, IIHF, fédérations nationales","Scores, classements, gardiens, statistiques, indisponibilités confirmées"],
+ ["baseball","Baseball","Baseball","MLB, WBSC","Calendrier, boxscores, lanceurs, batting, standings"],
+ ["biathlon","Biathlon","Biathlon","IBU","Calendrier, résultats, classements, stats de tir et ski ; réutilisation à valider"],
+ ["boxe","Boxe","Boxing","Organisations et commissions (WBC, WBA, IBF, WBO)","Combats, résultats, palmarès ; pas de classement universel unique"],
+ ["cyclisme","Cyclisme","Cycling","UCI, organisateurs de courses","Calendriers, classements, résultats d'étapes, équipes, coureurs"],
+ ["footballamericain","Football américain","American football","NFL, NCAA, fédérations","Calendriers, scores, standings, stats QB/rushing/receiving"],
+ ["f1","Formule 1","Formula 1","FIA, Formula One, Jolpica (communautaire)","Résultats, classements pilotes/constructeurs, sessions, temps"],
+ ["golf","Golf","Golf","PGA Tour, DP World Tour, LPGA, R&A","Leaderboard, cartes, stats joueurs, classements"],
+ ["handball","Handball","Handball","IHF, EHF, fédérations nationales","Scores, classements, statistiques joueurs/équipes"],
+ ["mma","MMA","MMA","UFC, commissions athlétiques, organisations","Combats, résultats, palmarès, catégories ; blessures seulement confirmées"],
+ ["rugby","Rugby XIII / XV","Rugby union / Rugby league","World Rugby, RLIF, fédérations et ligues","Calendriers, résultats, classements, statistiques ; code à préciser dans les imports"],
+ ["ski","Ski alpin","Alpine skiing","FIS public data feeds","Calendriers, compétiteurs, points FIS ; pas de live ni historique complet en accès public standard"],
+ ["snooker","Snooker","Snooker","World Snooker Tour, WPBSA","Tableaux, frames, breaks, résultats, classements"],
+ ["speedway","Speedway","Speedway","FIM, organisateurs de championnats","Meetings, manches, points, résultats, classement pilotes"],
+ ["tennis","Tennis","Tennis","ATP, WTA, ITF, Grand Chelems","Calendriers, scores, classements, statistiques match/joueur"],
+ ["volley","Volley-ball","Volleyball","FIVB, CEV, fédérations nationales","Scores, sets, classements, statistiques équipes/joueurs"]
+];
+const sportNames = Object.fromEntries(sportMeta.map(x=>[x[0],x[1]]));
+const typeNames = {result:"Résultat",standing:"Classement",athlete:"Athlète",availability:"Blessure / absence",stat:"Statistique",odds:"Cote"};
+let databaseRows = [];
+const sourceBody=document.getElementById("sourceRegister");
+if(sourceBody) sourceBody.innerHTML=sportMeta.map(s=>`<tr><td><b>${s[1]}</b></td><td>${s[3]}</td><td>${s[4]}</td><td><span class="pill warn">À intégrer / valider</span></td></tr>`).join("");
+const dbSport=document.getElementById("dbSport");
+sportMeta.forEach(s=>{const o=document.createElement("option");o.value=s[0];o.textContent=s[1];dbSport.appendChild(o);});
+function escapeHTML(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function validateRow(r){
+ const errors=[];
+ if(!sportNames[r.sport])errors.push("sport inconnu");
+ if(!typeNames[r.type])errors.push("type inconnu");
+ if(!r.source)errors.push("source absente");
+ if(!r.date)errors.push("date absente");
+ if(r.type==="odds" && !(Number(r.odds)>1))errors.push("cote invalide");
+ if(r.type==="availability" && !r.status)errors.push("statut d'absence absent");
+ return errors;
+}
+function renderDatabase(){
+ const sport=document.getElementById("dbSport").value,type=document.getElementById("dbType").value,q=document.getElementById("dbSearch").value.toLowerCase();
+ const filtered=databaseRows.filter(r=>(sport==="all"||r.sport===sport)&&(type==="all"||r.type===type)&&JSON.stringify(r).toLowerCase().includes(q));
+ const warnings=databaseRows.filter(r=>validateRow(r).length).length;
+ document.getElementById("dbCount").textContent=databaseRows.length;
+ document.getElementById("dbSports").textContent=new Set(databaseRows.filter(r=>sportNames[r.sport]).map(r=>r.sport)).size+" / 18";
+ document.getElementById("dbWarnings").textContent=warnings;
+ document.getElementById("dbRows").innerHTML=filtered.length?filtered.map(r=>{
+  const err=validateRow(r),val=r.type==="result"?`${r.home||"—"} ${r.home_score??"—"} – ${r.away_score??"—"} ${r.away||"—"}`:r.type==="standing"?`Rang ${r.rank??"—"} · ${r.points??"—"} pts`:r.type==="availability"?`${r.status||"—"} · ${r.reason||"—"}`:r.type==="odds"?`${r.market||"—"} / ${r.selection||"—"} @ ${r.odds??"—"}`:r.type==="stat"?`${r.metric||"—"} : ${r.value??"—"}`:`${r.name||r.athlete||"—"} ${r.team?"· "+r.team:""}`;
+  return `<tr><td>${escapeHTML(sportNames[r.sport]||r.sport)}</td><td>${escapeHTML(typeNames[r.type]||r.type)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event||r.name||r.athlete||r.team)}</td><td>${escapeHTML(val)}</td><td>${escapeHTML(r.date)}</td><td>${escapeHTML(r.source)}</td><td><span class="pill ${err.length?"warn":""}">${err.length?escapeHTML(err.join(", ")):"Champs présents"}</span></td></tr>`;
+ }).join(""):'<tr><td colspan="8" class="muted">Aucune ligne pour ces filtres.</td></tr>';
+}
+["dbSport","dbType","dbSearch"].forEach(id=>document.getElementById(id).addEventListener(id==="dbSearch"?"input":"change",renderDatabase));
+document.getElementById("importDataBtn").onclick=()=>document.getElementById("dataFile").click();
+document.getElementById("dataFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const parsed=JSON.parse(await f.text()),rows=Array.isArray(parsed)?parsed:parsed.records;
+  if(!Array.isArray(rows))throw new Error("Le fichier doit contenir un tableau de lignes ou une propriété records.");
+  const clean=rows.filter(x=>x&&typeof x==="object");
+  databaseRows=databaseRows.concat(clean);
+  renderDatabase();alert(`${clean.length} ligne(s) importée(s). Vérifie les alertes de qualité.`);
+ }catch(err){alert("Import impossible : "+err.message);}
+ e.target.value="";
+});
+document.getElementById("clearData").onclick=()=>{if(confirm("Effacer toutes les données importées de cette session ?")){databaseRows=[];renderDatabase();}};
+document.getElementById("openDatabase").onclick=()=>activate("database");
+document.getElementById("downloadSchema").onclick=()=>{
+ const example={schema_version:"1.0",records:[
+  {sport:"football",type:"result",date:"2026-12-25",competition:"Nom de la compétition",event:"Équipe A - Équipe B",home:"Équipe A",away:"Équipe B",home_score:2,away_score:1,status:"finished",source:"URL ou nom de la source",source_url:"https://example.org/source",collected_at:"2026-12-25T12:00:00-04:00"},
+  {sport:"tennis",type:"standing",date:"2026-12-25",competition:"Classement ATP",name:"Nom du joueur",rank:1,points:10000,source:"Source officielle",source_url:"https://example.org/source",collected_at:"2026-12-25T12:00:00-04:00"},
+  {sport:"mma",type:"availability",date:"2026-12-25",athlete:"Nom du combattant",status:"incertain",reason:"Motif explicitement publié",source:"Déclaration officielle",source_url:"https://example.org/source",collected_at:"2026-12-25T12:00:00-04:00"},
+  {sport:"basket",type:"odds",date:"2026-12-25",competition:"NBA",event:"Équipe A - Équipe B",market:"Vainqueur",selection:"Équipe A",odds:1.85,bookmaker:"Betclic",source:"Import autorisé",source_url:"https://example.org/source",collected_at:"2026-12-25T12:00:00-04:00"}
+ ]};
+ const blob=new Blob([JSON.stringify(example,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="modele-sports-data-center.json";a.click();URL.revokeObjectURL(url);
+};
+renderDatabase();
+
