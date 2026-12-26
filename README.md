@@ -58,3 +58,16 @@ Les snapshots bruts `scores` et `odds` peuvent être relus via `/api/history`; c
 - **Filtrage :** la discipline Formule 1 est sélectionnable dans le collecteur.
 - **Limites :** la couverture réelle dépend de la disponibilité de chaque source. Les flux ESPN sont non documentés ; MLB Stats API et Jolpica ont leurs propres conditions et limites. Vérifier les licences et les conditions d'utilisation avant toute redistribution ou usage commercial.
 - **Sports sans source active :** ne pas présenter le catalogue de 18 sports comme 18 flux opérationnels. Les disciplines non connectées restent à intégrer.
+
+
+## V12 — nouveaux connecteurs
+
+SportsEvents24 (bêta gratuite) : GET /api/events?sport=football&country=FR. Sports disponibles : football, basket, hockey, volley, rugby, handball, baseball et football américain. Données de calendrier/résultats publiés, sans garantie live. Quota documenté : 100 requêtes/jour et 500 enregistrements/mois sans clé par IP; 1 000 avec clé gratuite, 1 500 après inscription email. Les appels sont à la demande et mis en cache six heures.
+
+Classements : GET /api/standings?sport=nhl|mlb|f1-drivers|f1-constructors, via NHL Web API, MLB Stats API et Jolpica F1.
+
+Cotes : GET /api/odds?sport=soccer_epl (ou soccer_france_ligue_one, basketball_nba, icehockey_nhl, baseball_mlb, americanfootball_nfl) demande les marchés h2h Betclic FR et Winamax FR via The Odds API. La présence effective dépend du sport, de l'événement et du forfait actif. Les réponses exposent les erreurs et quotas fournisseur; aucune cote n'est inventée.
+
+Blessures/absences : aucune source gratuite automatisée suffisamment fiable et autorisée n'a été validée pour les 18 disciplines. Aucune blessure n'est déduite d'une non-participation. Import manuel sourcé et daté uniquement.
+
+Documentation : https://sportsevents24.com/api ; https://the-odds-api.com/liveapi/guides/v4/ ; https://the-odds-api.com/sports-odds-data/bookmaker-apis.html ; https://api-web.nhle.com/ ; https://statsapi.mlb.com/ ; https://api.jolpi.ca/ .

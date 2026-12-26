@@ -61,7 +61,7 @@ const COVERAGE = [
   { id:"speedway", sport:"Speedway", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
   { id:"tennis", sport:"Tennis", scores:"partiel", competitions:["ATP","WTA"], source:"ESPN public scoreboard", detail:"Scores ATP/WTA; couverture des tournois et statistiques non exhaustive, endpoint non documenté." },
   { id:"volley", sport:"Volley-ball", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." }
-].map(item => ({ ...item, standings:"indisponible", athlete_stats:"indisponible", injuries:"indisponible", bookmaker_odds:"indisponible" }));
+].map(item => { const eventSports=["football","basket","hockey","baseball","footballamericain","handball","rugby","volley"]; const oddsSports=["football","basket","hockey","baseball","footballamericain"]; const standingsSports=["hockey","baseball","f1"]; if(eventSports.includes(item.id)){item.detail += " Calendriers/résultats publiés aussi interrogeables à la demande via SportsEvents24 (bêta), pays FR; quota mensuel limité."; if(["handball","rugby","volley"].includes(item.id)){item.scores="partiel";item.source="SportsEvents24 (bêta)";item.competitions=["Événements publiés en France"];}} return {...item,standings:standingsSports.includes(item.id)?"partiel":"indisponible",athlete_stats:"indisponible",injuries:"indisponible",bookmaker_odds:oddsSports.includes(item.id)?"selon disponibilité The Odds API":"indisponible"}; });
 
 async function coverage(env) {
   const payload = {
@@ -99,36 +99,34 @@ async function history(url, env) {
   return json({ kind, count: snapshots.length, snapshots }, 200, { "Cache-Control": "no-store" });
 }
 
-async function odds(env) {
-  if (!env.THE_ODDS_API_KEY) return json({ error: "Secret THE_ODDS_API_KEY absent côté Worker." }, 503);
-  const sports = ["basketball_nba", "baseball_mlb"];
-  const all = [];
-  const details = [];
-  for (const sport of sports) {
-    const url = new URL(`https://api.the-odds-api.com/v4/sports/${sport}/odds/`);
-    url.searchParams.set("apiKey", env.THE_ODDS_API_KEY);
-    url.searchParams.set("regions", "us");
-    url.searchParams.set("markets", "h2h");
-    url.searchParams.set("oddsFormat", "decimal");
-    const { response, cached } = await cachedFetch(url.toString(), 120);
-    const rows = await response.json();
-    if (!Array.isArray(rows)) throw new Error(`Réponse Odds API inattendue pour ${sport}.`);
-    all.push(...rows);
-    details.push({
-      sport, cached,
-      remaining: response.headers.get("x-requests-remaining"),
-      used: response.headers.get("x-requests-used"),
-    });
-  }
-  const payload = {
-    fetched_at: now(), provider: "The Odds API", coverage: ["NBA", "MLB"],
-    markets: ["h2h"], region: "us", events: all, quota: details,
-    limitations: ["Bookmakers américains uniquement selon disponibilité fournisseur", "Pas de Betclic/Winamax dans ce flux", "Pas de couverture des 18 sports"],
-  };
-  await recordSnapshot(env, "odds", payload);
-  return json(payload, 200, { "Cache-Control": "public, max-age=60" });
+const SE24_SPORTS={football:{id:1,label:"Football"},basket:{id:2,label:"Basket-ball"},hockey:{id:3,label:"Hockey sur glace"},volley:{id:4,label:"Volley-ball"},rugby:{id:5,label:"Rugby XIII / XV"},handball:{id:6,label:"Handball"},baseball:{id:8,label:"Baseball"},footballamericain:{id:9,label:"Football américain"}};
+async function sportEvents(url,env){
+ const sport=url.searchParams.get("sport")||"",cfg=SE24_SPORTS[sport];if(!cfg)return json({error:"Sport non pris en charge. Choix : "+Object.keys(SE24_SPORTS).join(", ")},400);
+ const country=(url.searchParams.get("country")||"FR").toUpperCase();if(!/^[A-Z]{2}$/.test(country))return json({error:"Code pays ISO à deux lettres requis."},400);
+ const from=url.searchParams.get("from")||new Date().toISOString().slice(0,10),to=url.searchParams.get("to")||new Date(Date.now()+604800000).toISOString().slice(0,10);
+ if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(from)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(to))return json({error:"Dates attendues AAAA-MM-JJ."},400);
+ const target=new URL("https://sportsevents24.com/api/v1/events");target.searchParams.set("country",country);target.searchParams.set("sport_id",String(cfg.id));target.searchParams.set("from",from);target.searchParams.set("to",to);target.searchParams.set("limit","50");
+ try{const x=await cachedFetch(target.toString(),21600),raw=await x.response.json();if(!x.response.ok)return json({error:"SportsEvents24 HTTP "+x.response.status,provider:raw},502);
+ const events=(raw.data||[]).map(e=>({sport:cfg.label,competition:e.tournament_name||e.tournament?.name||e.competition||"Compétition non précisée",event:e.name||e.event_name||[e.home_team,e.away_team].filter(Boolean).join(" – ")||"Événement",score:e.result||e.score||(e.home_score!=null&&e.away_score!=null?e.home_score+" – "+e.away_score:"—"),state:e.status||e.event_status||"Calendrier publié",source:"SportsEvents24 (bêta)",event_id:e.id||null,start_time:e.start_time||e.starts_at||e.date||null,updated_at:e.updated_at||null}));
+ const payload={fetched_at:now(),timezone:"America/Martinique",sport,sport_id:cfg.id,country,from,to,provider:"SportsEvents24",cached:x.cached,events,usage:raw.usage||null,nextCursor:raw.nextCursor||null,limitations:["Calendriers et résultats publiés, pas de scores live garantis.","Quota gratuit : 100 requêtes/jour et 500 enregistrements/mois sans clé IP; 1 000 avec clé gratuite, 1 500 après inscription email.","Pas de statistiques individuelles ni de flux de blessures."]};await recordSnapshot(env,"events",payload);return json(payload,200,{"Cache-Control":"public, max-age=300"});
+ }catch(error){return json({error:"SportsEvents24 indisponible : "+error.message},502);}
 }
-
+async function standings(url){
+ const sport=url.searchParams.get("sport")||"";try{
+ if(sport==="f1-drivers"||sport==="f1-constructors"){const path=sport==="f1-drivers"?"driverStandings":"constructorStandings",field=sport==="f1-drivers"?"DriverStandings":"ConstructorStandings",x=await cachedFetch("https://api.jolpi.ca/ergast/f1/current/"+path+".json",3600),data=await x.response.json(),list=data?.MRData?.StandingsTable?.StandingsLists?.[0];return json({sport,competition:"Championnat du monde de Formule 1",season:list?.season||null,fetched_at:now(),source:"Jolpica F1 API",cached:x.cached,standings:list?.[field]||[]});}
+ if(sport==="nhl"){const x=await cachedFetch("https://api-web.nhle.com/v1/standings/now",1800),data=await x.response.json();return json({sport,competition:"NHL",fetched_at:now(),source:"NHL Web API",cached:x.cached,standings:data.standings||[]});}
+ if(sport==="mlb"){const season=new Date().getUTCFullYear(),x=await cachedFetch("https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season="+season+"&standingsTypes=regularSeason",1800),data=await x.response.json();return json({sport,competition:"MLB",season,fetched_at:now(),source:"MLB Stats API",cached:x.cached,standings:data.records||[]});}
+ return json({error:"Classements disponibles : f1-drivers, f1-constructors, nhl, mlb."},400);
+ }catch(error){return json({error:"Classement indisponible : "+error.message},502);}
+}
+async function odds(env,requestedSport){
+ if(!env.THE_ODDS_API_KEY)return json({error:"Secret THE_ODDS_API_KEY absent côté Worker."},503);
+ const supported={soccer_epl:"Premier League",soccer_france_ligue_one:"Ligue 1",basketball_nba:"NBA",icehockey_nhl:"NHL",baseball_mlb:"MLB",americanfootball_nfl:"NFL"};
+ const keys=requestedSport?[requestedSport]:Object.keys(supported);if(keys.some(k=>!supported[k]))return json({error:"Sport non pris en charge. Choix : "+Object.keys(supported).join(", ")},400);
+ const events=[],quota=[];for(const sport of keys){const target=new URL("https://api.the-odds-api.com/v4/sports/"+sport+"/odds/");target.searchParams.set("apiKey",env.THE_ODDS_API_KEY);target.searchParams.set("bookmakers","betclic_fr,winamax_fr");target.searchParams.set("markets","h2h");target.searchParams.set("oddsFormat","decimal");
+ try{const x=await cachedFetch(target.toString(),120),rows=await x.response.json();if(!x.response.ok){quota.push({sport,ok:false,error:rows.message||("HTTP "+x.response.status)});continue;}if(!Array.isArray(rows))throw new Error("Réponse Odds API inattendue.");events.push(...rows);quota.push({sport,ok:true,cached:x.cached,events:rows.length,remaining:x.response.headers.get("x-requests-remaining"),used:x.response.headers.get("x-requests-used")});}catch(error){quota.push({sport,ok:false,error:error.message});}}
+ const payload={fetched_at:now(),provider:"The Odds API",coverage:keys,bookmakers:["Betclic FR","Winamax FR"],markets:["h2h"],events,quota,limitations:["Disponibilité variable selon le sport, l’événement et le forfait fournisseur.","Une réponse vide signifie qu’aucune cote n’a été fournie à cet instant.","Les crédits dépendent des marchés et groupes de bookmakers; consulter les en-têtes quota."]};await recordSnapshot(env,"odds",payload);return json(payload,200,{"Cache-Control":"public, max-age=60"});
+}
 function parseEspn(data, sport, competition) {
   return (data.events || []).map((event) => {
     const comp = event.competitions?.[0];
@@ -256,9 +254,11 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history"] });
+        return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/standings"] });
       }
-      if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env);
+      if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env,url.searchParams.get("sport"));
+      if (url.pathname === "/api/events" && request.method === "GET") return await sportEvents(url,env);
+      if (url.pathname === "/api/standings" && request.method === "GET") return await standings(url);
       if (url.pathname === "/api/coverage" && request.method === "GET") return await coverage(env);
       if (url.pathname === "/api/history" && request.method === "GET") return await history(url, env);
       if (url.pathname === "/api/scores" && request.method === "GET") return await scores(env);
