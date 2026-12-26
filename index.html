@@ -109,7 +109,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab,button{cursor:pointer
  <div class="muted" id="serverStatus">Collecteur non configuré.</div>
 </div>
 <div class="toolbar">
-<select id="daySport"><option value="all">Tous les sports</option><option value="tennis">Tennis</option><option value="ski">Ski alpin</option><option value="snooker">Snooker</option><option value="speedway">Speedway</option></select>
+<select id="daySport"><option value="all">Tous les sports</option><option value="basket">Basket-ball (NBA)</option><option value="baseball">Baseball (MLB)</option><option value="tennis">Tennis</option><option value="ski">Ski alpin</option><option value="snooker">Snooker</option><option value="speedway">Speedway</option></select>
 <select id="dayStatus"><option value="all">Tous les statuts</option><option value="prematch">À venir</option><option value="live">En direct</option><option value="finished">Terminés</option></select>
 <select id="dayMarket"><option value="all">Tous les marchés</option><option value="winner">Vainqueur</option><option value="handicap">Handicap</option><option value="totals">Total / over-under</option><option value="player">Marché joueur</option></select>
 <button class="action" id="importBtn">Importer un flux JSON</button><input type="file" id="jsonFile" accept=".json,application/json" class="hidden">
@@ -284,7 +284,7 @@ function renderToday(){
  document.getElementById("eventCount").textContent=new Set(rows.map(r=>r.event)).size;
  document.getElementById("marketCount").textContent=rows.length;
  document.getElementById("lastSync").textContent=importedEvents.length?new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Martinique"}):"—";
- document.getElementById("todayRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${r.time}</td><td>${r.sport} · ${r.competition}</td><td>${r.event}</td><td>${r.market}</td><td>${r.selection}</td><td><b>${r.odds.toFixed(2)}</b></td><td>${r.source}</td><td>${r.status}</td></tr>`).join(""):'<tr><td colspan="8" class="muted">Aucun marché correspondant reçu. Aucun événement ou aucune cote n’est inventé.</td></tr>';
+ document.getElementById("todayRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.time)}</td><td>${escapeHTML(r.sport)} · ${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td>${escapeHTML(r.market)}</td><td>${escapeHTML(r.selection)}</td><td><b>${r.odds.toFixed(2)}</b></td><td>${escapeHTML(r.source)}</td><td>${escapeHTML(r.status)}</td></tr>`).join(""):'<tr><td colspan="8" class="muted">Aucun marché correspondant reçu. Aucun événement ou aucune cote n’est inventé.</td></tr>';
 }
 document.getElementById("todayDate").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZone:"America/Martinique"});
 ["daySport","dayStatus","dayMarket"].forEach(id=>document.getElementById(id).addEventListener("change",renderToday));
@@ -377,7 +377,7 @@ document.getElementById("loadServerOdds").addEventListener("click",async()=>{
    for(const book of (ev.bookmakers||[])) for(const m of (book.markets||[])){
     markets.push({type:m.key==="h2h"?"winner":m.key,name:m.key==="h2h"?"Vainqueur":m.key,selections:(m.outcomes||[]).map(o=>({name:o.name,odds:Number(o.price)})),bookmaker:book.title});
    }
-   converted.push({sport:ev.sport_key==="basketball_nba"?"basket":"baseball",competition:ev.sport_title,start:ev.commence_time,event:`${ev.away_team} – ${ev.home_team}`,status:new Date(ev.commence_time)>new Date()?"prematch":"live",markets,source:"The Odds API",collected_at:data.fetched_at});
+   converted.push({sport:ev.sport_key==="basketball_nba"?"basket":"baseball",competition:ev.sport_title,start:ev.commence_time,event:`${ev.away_team} – ${ev.home_team}`,status:new Date(ev.commence_time)>new Date()?"prematch":"unknown",markets,source:"The Odds API",collected_at:data.fetched_at});
   }
   importedEvents=converted;renderToday();
   apiStatus.textContent=`${converted.length} événement(s) reçu(s). Source : The Odds API. Quota fournisseur : ${(data.quota||[]).map(q=>q.remaining).filter(Boolean).join(" / ")||"non communiqué"} requêtes restantes (valeur renvoyée par le fournisseur).`;
