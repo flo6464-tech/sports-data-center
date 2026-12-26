@@ -258,7 +258,9 @@ export default {
       if (url.pathname === "/api/health" && request.method === "GET") {
         return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history"] });
       }
-      if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env);\n      if (url.pathname === "/api/coverage" && request.method === "GET") return await coverage(env);\n      if (url.pathname === "/api/history" && request.method === "GET") return await history(url, env);
+      if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env);
+      if (url.pathname === "/api/coverage" && request.method === "GET") return await coverage(env);
+      if (url.pathname === "/api/history" && request.method === "GET") return await history(url, env);
       if (url.pathname === "/api/scores" && request.method === "GET") return await scores(env);
       if (url.pathname === "/" && request.method === "GET") return json({ service: "Sports Data Center API", routes: ["/api/health", "/api/scores", "/api/odds", "/api/coverage", "/api/history"] });
       return json({ error: "Route introuvable" }, 404);
