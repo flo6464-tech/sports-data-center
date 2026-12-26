@@ -107,12 +107,13 @@ async function sportScoreMatches(url){
  const resource=(url.searchParams.get("resource")||"matches").toLowerCase();
  if(!SPORTScore_ALLOWED.has(sport)) return json({error:"SportScore couvre ici football, basketball et tennis."},400);
  if(!SPORTScore_RESOURCES.has(resource)) return json({error:"Ressource invalide. Choix : "+Array.from(SPORTScore_RESOURCES).join(", ")},400);
+ if(["leaders","team-leaders"].includes(resource)&&sport!=="basketball") return json({error:"Les ressources leaders et team-leaders sont réservées au basket-ball."},400);
  const params=new URLSearchParams({sport});
  const rawLimit=Number(url.searchParams.get("limit")||30);
  if(["matches","team","topscorers","leaders","team-leaders"].includes(resource)){
   const max=resource==="team-leaders"?40:50;
   if(!Number.isInteger(rawLimit)||rawLimit<1||rawLimit>max) return json({error:"Limite invalide pour cette ressource."},400);
-  if(resource!=="matches") params.set("limit",String(rawLimit));
+  params.set("limit",String(rawLimit));
  }
  const slug=(url.searchParams.get("slug")||"").trim();
  const id=(url.searchParams.get("id")||"").trim();
@@ -333,7 +334,7 @@ export default {
       if (url.pathname === "/api/coverage" && request.method === "GET") return await coverage(env);
       if (url.pathname === "/api/history" && request.method === "GET") return await history(url, env);
       if (url.pathname === "/api/scores" && request.method === "GET") return await scores(env);
-      if (url.pathname === "/" && request.method === "GET") return json({ service: "Sports Data Center API", routes: ["/api/health", "/api/scores", "/api/odds", "/api/coverage", "/api/history"] });
+      if (url.pathname === "/" && request.method === "GET") return json({ service: "Sports Data Center API", routes: ["/api/health", "/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/standings", "/api/sportscore"] });
       return json({ error: "Route introuvable" }, 404);
     } catch (error) {
       console.error("Worker error:", error);
