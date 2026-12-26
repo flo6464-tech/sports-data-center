@@ -278,7 +278,7 @@ function renderToday(){
  importedEvents.filter(e=>(sport==="all"||e.sport===sport)&&(status==="all"||e.status===status)).forEach(e=>{
   (e.markets||[]).filter(m=>market==="all"||m.type===market).forEach(m=>(m.selections||[]).forEach(s=>{
    if(typeof s.odds!=="number"||!Number.isFinite(s.odds))return;
-   const d=new Date(e.start); rows.push({time:isNaN(d)? "—":d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Martinique"}),sport:e.sport||"—",competition:e.competition||"—",event:e.event||"—",market:m.name||m.type||"—",selection:s.name||"—",odds:s.odds,source:m.bookmaker||e.source||"Import JSON",status:e.status||"unknown"});
+   const d=new Date(e.start); rows.push({time:isNaN(d)? "—":d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Martinique",hourCycle:"h23"}),sport:e.sport||"—",competition:e.competition||"—",event:e.event||"—",market:m.name||m.type||"—",selection:s.name||"—",odds:s.odds,source:m.bookmaker||e.source||"Import JSON",status:e.status||"unknown"});
   }));
  });
  document.getElementById("eventCount").textContent=new Set(rows.map(r=>r.event)).size;
@@ -286,7 +286,7 @@ function renderToday(){
  document.getElementById("lastSync").textContent=importedEvents.length?formatMartiniqueTime(new Date()):"—";
  document.getElementById("todayRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.time)}</td><td>${escapeHTML(r.sport)} · ${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td>${escapeHTML(r.market)}</td><td>${escapeHTML(r.selection)}</td><td><b>${r.odds.toFixed(2)}</b></td><td>${escapeHTML(r.source)}</td><td>${escapeHTML(r.status)}</td></tr>`).join(""):'<tr><td colspan="8" class="muted">Aucun marché correspondant reçu. Aucun événement ou aucune cote n’est inventé.</td></tr>';
 }
-document.getElementById("todayDate").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZone:"America/Martinique"});
+document.getElementById("todayDate").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZone:"America/Martinique",hourCycle:"h23"});
 ["daySport","dayStatus","dayMarket"].forEach(id=>document.getElementById(id).addEventListener("change",renderToday));
 document.getElementById("importBtn").onclick=()=>document.getElementById("jsonFile").click();
 document.getElementById("jsonFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed))throw new Error("Le JSON doit être un tableau.");importedEvents=parsed;renderToday();}catch(err){alert("Import impossible : "+err.message)}});
@@ -337,7 +337,7 @@ async function refreshLive(){
   document.getElementById("liveEventCount").textContent=rows.length;
   document.getElementById("liveErrorCount").textContent=(data.feeds||[]).filter(x=>!x.ok).length;
   document.getElementById("liveUpdated").textContent="Collecté à "+formatMartiniqueDateTime(data.fetched_at)+" · Martinique";
-  document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.sport)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td><b>${escapeHTML(r.score)}</b></td><td>${escapeHTML(r.state)}</td><td>${escapeHTML(r.source)} · ${escapeHTML(data.fetched_at)}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement retourné pour ce filtre. Cela ne signifie pas qu’aucun match n’existe.</td></tr>';
+  document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.sport)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td><b>${escapeHTML(r.score)}</b></td><td>${escapeHTML(displayEventState(r))}</td><td>${escapeHTML(r.source)} · ${escapeHTML(formatMartiniqueDateTime(data.fetched_at))}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement retourné pour ce filtre. Cela ne signifie pas qu’aucun match n’existe.</td></tr>';
   document.getElementById("feedRows").innerHTML=(data.feeds||[]).map(x=>`<tr><td>${escapeHTML(x.provider||"Source")}</td><td>${escapeHTML(x.competition||x.sport)}</td><td><span class="pill ${x.ok?"":"warn"}">${x.ok?"OK":"Erreur"}</span></td><td>${escapeHTML(x.ok?`${x.events} événement(s) · ${x.cached?"cache":"source interrogée"}`:x.error)}</td></tr>`).join("");
  }catch(err){
   document.getElementById("liveErrorCount").textContent="1";
@@ -406,7 +406,7 @@ document.getElementById("loadServerScores").addEventListener("click",async()=>{
  try{
   const data=await workerGet("/api/scores");
   const rows=data.events||[];
-  document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.sport)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td><b>${escapeHTML(r.score)}</b></td><td>${escapeHTML(r.state)}</td><td>${escapeHTML(r.source)} · ${escapeHTML(data.fetched_at)}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement reçu.</td></tr>';
+  document.getElementById("liveRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${escapeHTML(r.sport)}</td><td>${escapeHTML(r.competition)}</td><td>${escapeHTML(r.event)}</td><td><b>${escapeHTML(r.score)}</b></td><td>${escapeHTML(displayEventState(r))}</td><td>${escapeHTML(r.source)} · ${escapeHTML(formatMartiniqueDateTime(data.fetched_at))}</td></tr>`).join(""):'<tr><td colspan="6" class="muted">Aucun événement reçu.</td></tr>';
   document.getElementById("liveEventCount").textContent=rows.length;
   apiStatus.textContent=`${rows.length} événement(s) reçu(s) depuis les tableaux publics sélectionnés.`;
   activate("live");
