@@ -148,7 +148,31 @@ async function scores(env) {
     feeds.push({ sport: "Baseball", competition: "MLB", provider: "MLB Stats API", ok: false, error: error.message });
   }
 
-  const payload = { fetched_at: now(), date, timezone: "America/Martinique", provider: "ESPN public scoreboards + MLB Stats API", events, feeds };
+  // Jolpica F1 : dernier Grand Prix terminé, format Ergast.
+  try {
+    const { response, cached } = await cachedFetch("https://api.jolpi.ca/ergast/f1/current/last/results.json", 300);
+    const data = await response.json();
+    const races = data?.MRData?.RaceTable?.Races || [];
+    const rows = races.map((race) => {
+      const winner = (race.Results || [])[0];
+      return {
+        sport: "Formule 1",
+        competition: race.raceName || "Championnat du monde de F1",
+        event: race.Circuit?.circuitName ? `${race.raceName} — ${race.Circuit.circuitName}` : race.raceName || "Grand Prix",
+        score: winner ? `${winner.Driver?.givenName || ""} ${winner.Driver?.familyName || ""} (${winner.Constructor?.name || "—"})`.trim() : "Résultat indisponible",
+        state: "Résultat publié",
+        source: "Jolpica F1 API",
+        event_id: race.round ? `f1-${race.season}-${race.round}` : null,
+        start_time: race.date && race.time ? `${race.date}T${race.time}` : race.date || null,
+      };
+    });
+    events.push(...rows);
+    feeds.push({ sport: "Formule 1", competition: "Championnat du monde", provider: "Jolpica F1 API", ok: true, cached, events: rows.length, data_type: "dernier Grand Prix terminé", freshness: "historique récent" });
+  } catch (error) {
+    feeds.push({ sport: "Formule 1", competition: "Championnat du monde", provider: "Jolpica F1 API", ok: false, error: error.message });
+  }
+
+  const payload = { fetched_at: now(), date, timezone: "America/Martinique", provider: "ESPN + MLB Stats API + Jolpica F1", events, feeds };
   await recordSnapshot(env, "scores", payload);
   return json(payload, 200, { "Cache-Control": "public, max-age=45" });
 }
