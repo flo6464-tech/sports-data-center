@@ -5,4 +5,4 @@ compatibility_date = "2026-12-25"
 [[d1_databases]]
 binding = "DB"
 database_name = "sports-data-center"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "19f4d3cc-f752-4f48-985d-da9c982abd5c"
