@@ -330,7 +330,7 @@ async function refreshLive(){
   // Les scores passent par le Worker : pas de dépendance CORS depuis le navigateur.
   const data=await workerGet("/api/scores");
   const allRows=data.events||[];
-  const sportMap={"Football":"football","Basket-ball":"basket","Hockey sur glace":"hockey","Baseball":"baseball","Football américain":"footballamericain"};
+  const sportMap={"Football":"football","Basket-ball":"basket","Hockey sur glace":"hockey","Baseball":"baseball","Football américain":"footballamericain","Tennis":"tennis"};
   const rows=allRows.filter(r=>filter==="all"||sportMap[r.sport]===filter);
   liveCache=rows;
   document.getElementById("feedCount").textContent=(data.feeds||[]).length;

@@ -5,9 +5,9 @@ Ce dépôt contient l'interface web, le Worker Cloudflare, le schéma D1 et la c
 ## État réel de la couverture
 
 - Catalogue de 18 disciplines dans l'interface.
-- Scores actuellement collectés via des tableaux de scores ESPN pour NBA, NHL, NFL et Premier League, ainsi que via la MLB Stats API pour le baseball. Les endpoints ESPN sont publics mais non documentés ; les conditions de réutilisation des flux doivent être vérifiées avant redistribution.
+- Scores actuellement collectés via des tableaux ESPN pour NBA, NHL, NFL, Premier League, Ligue 1, ATP et WTA, ainsi que via la MLB Stats API pour le baseball. Les flux ESPN sont non documentés et expérimentaux ; ATP/WTA et Ligue 1 doivent être considérés comme des couvertures de scores, pas comme des statistiques complètes. Les endpoints ESPN sont publics mais non documentés ; les conditions de réutilisation des flux doivent être vérifiées avant redistribution.
 - Cotes The Odds API : NBA et MLB, marché vainqueur (`h2h`), région US. Cela ne correspond pas à Betclic ni Winamax.
-- Les autres sports restent au catalogue mais ne sont pas alimentés automatiquement. Aucune blessure/absence n'est déduite d'une non-participation.
+- Les autres sports restent au catalogue mais ne sont pas alimentés automatiquement. Le tennis est désormais filtrable dans « Données connectées ». Aucune blessure/absence n'est déduite d'une non-participation.
 - Les snapshots sont enregistrés dans D1 quand le binding `DB` fonctionne. Un déclencheur Cloudflare Cron est configuré toutes les 15 minutes pour collecter les scores ; les cotes restent à la demande.
 - Le quota réellement disponible est celui retourné par les en-têtes du fournisseur ; il dépend du forfait et des appels.
 

@@ -75,15 +75,18 @@ async function odds(env) {
 function parseEspn(data, sport, competition) {
   return (data.events || []).map((event) => {
     const comp = event.competitions?.[0];
-    const teams = comp?.competitors || [];
-    const away = teams.find((team) => team.homeAway === "away");
-    const home = teams.find((team) => team.homeAway === "home");
+    const competitors = comp?.competitors || [];
+    const away = competitors.find((item) => item.homeAway === "away");
+    const home = competitors.find((item) => item.homeAway === "home");
+    const label = (item) => item?.team?.displayName || item?.athlete?.displayName || item?.displayName || "—";
     const state = comp?.status?.type?.detail || comp?.status?.type?.name || "À venir";
+    const awayScore = away?.score ?? (away?.linescores || []).map((x) => x.displayValue ?? x.value).join(" / ");
+    const homeScore = home?.score ?? (home?.linescores || []).map((x) => x.displayValue ?? x.value).join(" / ");
     return {
       sport,
       competition: event.league?.name || competition,
-      event: `${away?.team?.displayName || "—"} – ${home?.team?.displayName || "—"}`,
-      score: away?.score != null ? `${away.score} – ${home?.score ?? "—"}` : "—",
+      event: `${label(away)} – ${label(home)}`,
+      score: awayScore !== "" && awayScore != null ? `${awayScore} – ${homeScore || "—"}` : "—",
       state,
       source: "ESPN public scoreboard (non documenté)",
       event_id: event.id || null,
@@ -99,6 +102,9 @@ async function scores(env) {
     ["https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=" + date, "Hockey sur glace", "NHL"],
     ["https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + date, "Football américain", "NFL"],
     ["https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=" + date, "Football", "Premier League"],
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=" + date, "Football", "Ligue 1"],
+    ["https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?dates=" + date, "Tennis", "ATP"],
+    ["https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard?dates=" + date, "Tennis", "WTA"],
   ];
   const events = [];
   const feeds = [];
