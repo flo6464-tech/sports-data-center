@@ -61,7 +61,7 @@ const COVERAGE = [
   { id:"speedway", sport:"Speedway", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." },
   { id:"tennis", sport:"Tennis", scores:"partiel", competitions:["ATP","WTA"], source:"ESPN public scoreboard", detail:"Scores ATP/WTA; couverture des tournois et statistiques non exhaustive, endpoint non documenté." },
   { id:"volley", sport:"Volley-ball", scores:"indisponible", competitions:[], source:null, detail:"Aucun flux automatisé validé." }
-].map(item => ({ ...item, standings:"indisponible", athlete_stats:"indisponible", injuries:"indisponible", bookmaker_odds:"indisponible" }));
+].map(item => { const eventSports=["football","basket","hockey","baseball","footballamericain","handball","rugby","volley"]; const oddsSports=["football","basket","hockey","baseball","footballamericain"]; const standingsSports=["hockey","baseball","f1"]; if(eventSports.includes(item.id)){item.detail += " Calendriers/résultats publiés aussi interrogeables à la demande via SportsEvents24 (bêta), pays FR; quota mensuel limité."; if(["handball","rugby","volley"].includes(item.id)){item.scores="partiel";item.source="SportsEvents24 (bêta)";item.competitions=["Événements publiés en France"];}} return {...item,standings:standingsSports.includes(item.id)?"partiel":"indisponible",athlete_stats:"indisponible",injuries:"indisponible",bookmaker_odds:oddsSports.includes(item.id)?"selon disponibilité The Odds API":"indisponible"}; });
 
 async function coverage(env) {
   const payload = {
