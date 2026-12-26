@@ -40,8 +40,8 @@ La liste officielle documente Betclic FR et Winamax FR. Le Worker demande ces de
 - ESPN public scoreboard : endpoints non documentés, conditions de réutilisation à vérifier.
 - Snooker.org : accès conditionné à un identifiant `X-Requested-By` approuvé et aux conditions du fournisseur.
 
-### Candidats non intégrés
-SportScore annonce une API gratuite sans clé pour football, basket, cricket et tennis, avec scores, calendriers, classements et statistiques; l'utilisation exige un lien visible « Powered by SportScore ». Cette source n'est pas encore intégrée ni testée dans ce projet. Documentation : https://sportscore.com/developers/
+### SportScore (V16–V17)
+API publique gratuite sans clé pour football, basket, cricket et tennis, avec matchs, classements, buteurs, fiches joueurs, statistiques basket, calendriers d’équipes, tableaux et détails de match. Attribution visible « Powered by SportScore » obligatoire. Le projet utilise un proxy Worker avec cache 60 s; les ressources avancées sont chargées à la demande et les paramètres slug/id doivent correspondre aux identifiants SportScore. Aucune blessure ni statistique absente de la réponse source n’est déduite. Documentation : https://sportscore.com/developers/
 
 ## Déploiement
 
@@ -76,3 +76,13 @@ SportScore annonce une API gratuite sans clé pour football, basket, cricket et 
 - Le connecteur expose les matchs récents/live. Les classements, détails de matchs, buteurs, joueurs et statistiques basket restent à brancher dans une prochaine version.
 - Le fournisseur annonce un accès gratuit sans clé, environ 10 000 requêtes/24 h/IP, sans garantie de disponibilité. Pas de blessures, pas de flux push; actualisation conseillée toutes les 30 à 60 secondes.
 - Documentation : https://sportscore.com/developers/
+
+
+## Ressources SportScore exposées (V17)
+- `GET /api/sportscore?sport=football|basketball|tennis&resource=matches&limit=30`
+- `resource=standings|topscorers|player|team|bracket` avec `slug` de la compétition, du joueur ou de l’équipe.
+- `resource=leaders|team-leaders` pour les statistiques individuelles et collectives de basket.
+- `resource=match|tracker` avec l’identifiant exact `id` du match.
+- `topscorers` accepte `stat=goals|assists`; les limites de résultats sont validées côté Worker.
+- Cache 60 secondes; chargement manuel depuis l’onglet « Données connectées ». Les réponses sont affichées telles que renvoyées par SportScore, sans inventer ni compléter les champs absents.
+- La documentation publique annonce environ 10 000 requêtes/24 h/IP, sans garantie de disponibilité. Les quotas et la couverture réelle restent ceux du fournisseur.
