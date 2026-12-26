@@ -71,3 +71,15 @@ Cotes : GET /api/odds?sport=soccer_epl (ou soccer_france_ligue_one, basketball_n
 Blessures/absences : aucune source gratuite automatisée suffisamment fiable et autorisée n'a été validée pour les 18 disciplines. Aucune blessure n'est déduite d'une non-participation. Import manuel sourcé et daté uniquement.
 
 Documentation : https://sportsevents24.com/api ; https://the-odds-api.com/liveapi/guides/v4/ ; https://the-odds-api.com/sports-odds-data/bookmaker-apis.html ; https://api-web.nhle.com/ ; https://statsapi.mlb.com/ ; https://api.jolpi.ca/ .
+
+
+## V13 — intégration des calendriers SportsEvents24 dans l'interface
+
+- Le bouton « Charger le calendrier du sport sélectionné » interroge à la demande l'un des huit sports couverts : football, basket, hockey, volley, rugby (code non distingué), handball, baseball et football américain.
+- Le navigateur passe par le Worker; aucun appel direct au fournisseur ni aucune clé n'est exposée.
+- Les résultats affichent source, date de collecte, cache, quota communiqué et limites du fournisseur.
+- La réponse vide est présentée comme « aucun événement renvoyé », pas comme une erreur.
+- Les appels sont à la demande et mis en cache six heures. Ne pas lancer des rafraîchissements en boucle : le quota reste limité.
+- Fenêtre de dates validée côté Worker : de 7 jours dans le passé à 30 jours dans le futur.
+- Le rugby XIII et XV ne sont pas séparés par ce connecteur; aucune distinction ne doit être inventée.
+- Le test réel communiqué pour le handball FR a retourné une réponse valide, sans événement sur la période interrogée, avec suivi du quota (1 requête consommée, 99 restantes ce jour-là; 19 lignes consommées sur 500 mensuelles).
