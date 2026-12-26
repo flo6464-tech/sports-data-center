@@ -6,3 +6,6 @@ compatibility_date = "2026-12-25"
 binding = "DB"
 database_name = "sports-data-center"
 database_id = "19f4d3cc-f752-4f48-985d-da9c982abd5c"
+
+[triggers]
+crons = ["*/15 * * * *"]
