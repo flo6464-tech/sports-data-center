@@ -141,8 +141,9 @@ async function sportEvents(url,env){
  if(!/^[A-Z]{2}$/.test(country))return json({error:"Code pays ISO à deux lettres requis."},400);
  const today=new Date();
  const isoDay=d=>d.toISOString().slice(0,10);
- const from=url.searchParams.get("from")||isoDay(today);
- const to=url.searchParams.get("to")||isoDay(new Date(today.getTime()+7*86400000));
+ const martiniqueToday=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Martinique",year:"numeric",month:"2-digit",day:"2-digit"}).format(today);
+ const from=url.searchParams.get("from")||martiniqueToday;
+ const to=url.searchParams.get("to")||isoDay(new Date(Date.parse(martiniqueToday+"T00:00:00Z")+7*86400000));
  const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s;
  if(!validDate(from)||!validDate(to)||from>to)return json({error:"Dates invalides. Format attendu : AAAA-MM-JJ, avec from antérieur ou égal à to."},400);
  const earliest=isoDay(new Date(today.getTime()-7*86400000));
@@ -182,6 +183,24 @@ async function sportEvents(url,env){
   return json(payload,200,{"Cache-Control":"public, max-age=300"});
  }catch(error){return json({error:"SportsEvents24 indisponible : "+error.message},502);}
 }
+async function tournaments(url){
+ const sport=url.searchParams.get("sport")||"",cfg=SE24_SPORTS[sport];
+ if(!cfg)return json({error:"Sport non pris en charge. Choix : "+Object.keys(SE24_SPORTS).join(", ")},400);
+ const country=(url.searchParams.get("country")||"FR").toUpperCase();
+ if(!/^[A-Z]{2}$/.test(country))return json({error:"Code pays ISO à deux lettres requis."},400);
+ const target=new URL("https://sportsevents24.com/api/v1/tournaments");
+ target.searchParams.set("country",country);
+ target.searchParams.set("sport_id",String(cfg.id));
+ target.searchParams.set("limit","100");
+ const cursor=(url.searchParams.get("cursor")||"").trim();
+ if(cursor){if(cursor.length>500)return json({error:"Curseur trop long."},400);target.searchParams.set("cursor",cursor);}
+ try{
+  const x=await cachedFetch(target.toString(),21600),raw=await x.response.json();
+  if(!Array.isArray(raw.data))throw new Error("Réponse fournisseur inattendue.");
+  return json({provider:"SportsEvents24",sport,sport_id:cfg.id,country,fetched_at:now(),cached:x.cached,tournaments:raw.data,nextCursor:raw.nextCursor||null,usage:raw.usage||null,limitations:["Liste des compétitions publiées par SportsEvents24, pas un catalogue exhaustif.","Les lignes retournées consomment le quota mensuel du fournisseur.","Les compétitions rugby ne sont pas distinguées automatiquement entre XIII et XV."]},200,{"Cache-Control":"public, max-age=21600"});
+ }catch(error){return json({error:"Liste des compétitions indisponible : "+error.message},502);}
+}
+
 async function standings(url){
  const sport=url.searchParams.get("sport")||"";try{
  if(sport==="f1-drivers"||sport==="f1-constructors"){const path=sport==="f1-drivers"?"driverStandings":"constructorStandings",field=sport==="f1-drivers"?"DriverStandings":"ConstructorStandings",x=await cachedFetch("https://api.jolpi.ca/ergast/f1/current/"+path+".json",3600),data=await x.response.json(),list=data?.MRData?.StandingsTable?.StandingsLists?.[0];return json({sport,competition:"Championnat du monde de Formule 1",season:list?.season||null,fetched_at:now(),source:"Jolpica F1 API",cached:x.cached,standings:list?.[field]||[]});}
@@ -325,16 +344,16 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return json({ ok: true, service: "Sports Data Center API", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/standings", "/api/sportscore"] });
+        return json({ ok: true, service: "Sports Data Center API", version: "V18", time: now(), oddsConfigured: !!env.THE_ODDS_API_KEY, databaseConfigured: !!env.DB, routes: ["/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/tournaments", "/api/standings", "/api/sportscore"] });
       }
       if (url.pathname === "/api/odds" && request.method === "GET") return await odds(env,url.searchParams.get("sport"));
-      if (url.pathname === "/api/events" && request.method === "GET") return await sportEvents(url,env);
+      if (url.pathname === "/api/events" && request.method === "GET") return await sportEvents(url,env);\n      if (url.pathname === "/api/tournaments" && request.method === "GET") return await tournaments(url);
       if (url.pathname === "/api/sportscore" && request.method === "GET") return await sportScoreMatches(url);
       if (url.pathname === "/api/standings" && request.method === "GET") return await standings(url);
       if (url.pathname === "/api/coverage" && request.method === "GET") return await coverage(env);
       if (url.pathname === "/api/history" && request.method === "GET") return await history(url, env);
       if (url.pathname === "/api/scores" && request.method === "GET") return await scores(env);
-      if (url.pathname === "/" && request.method === "GET") return json({ service: "Sports Data Center API", routes: ["/api/health", "/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/standings", "/api/sportscore"] });
+      if (url.pathname === "/" && request.method === "GET") return json({ service: "Sports Data Center API", routes: ["/api/health", "/api/scores", "/api/odds", "/api/coverage", "/api/history", "/api/events", "/api/tournaments", "/api/standings", "/api/sportscore"] });
       return json({ error: "Route introuvable" }, 404);
     } catch (error) {
       console.error("Worker error:", error);
