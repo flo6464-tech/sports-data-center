@@ -101,15 +101,37 @@ async function history(url, env) {
 
 const SE24_SPORTS={football:{id:1,label:"Football"},basket:{id:2,label:"Basket-ball"},hockey:{id:3,label:"Hockey sur glace"},volley:{id:4,label:"Volley-ball"},rugby:{id:5,label:"Rugby XIII / XV"},handball:{id:6,label:"Handball"},baseball:{id:8,label:"Baseball"},footballamericain:{id:9,label:"Football américain"}};
 const SPORTScore_ALLOWED=new Set(["football","basketball","tennis"]);
+const SPORTScore_RESOURCES=new Set(["matches","match","team","standings","topscorers","player","leaders","team-leaders","bracket","tracker"]);
 async function sportScoreMatches(url){
  const sport=(url.searchParams.get("sport")||"").toLowerCase();
+ const resource=(url.searchParams.get("resource")||"matches").toLowerCase();
  if(!SPORTScore_ALLOWED.has(sport)) return json({error:"SportScore couvre ici football, basketball et tennis."},400);
+ if(!SPORTScore_RESOURCES.has(resource)) return json({error:"Ressource invalide. Choix : "+Array.from(SPORTScore_RESOURCES).join(", ")},400);
+ const params=new URLSearchParams({sport});
  const rawLimit=Number(url.searchParams.get("limit")||30);
- if(!Number.isInteger(rawLimit)||rawLimit<1||rawLimit>50) return json({error:"La limite doit être comprise entre 1 et 50."},400);
- const upstreamUrl="https://sportscore.com/api/widget/matches/?sport="+encodeURIComponent(sport)+"&limit="+rawLimit;
+ if(["matches","team","topscorers","leaders","team-leaders"].includes(resource)){
+  const max=resource==="team-leaders"?40:50;
+  if(!Number.isInteger(rawLimit)||rawLimit<1||rawLimit>max) return json({error:"Limite invalide pour cette ressource."},400);
+  if(resource!=="matches") params.set("limit",String(rawLimit));
+ }
+ const slug=(url.searchParams.get("slug")||"").trim();
+ const id=(url.searchParams.get("id")||"").trim();
+ if(["match","tracker"].includes(resource)){
+  if(!id||id.length>160) return json({error:"Un identifiant de match (id) est requis."},400);
+  params.set("id",id);
+ }else if(resource!=="matches"){
+  if(!slug||slug.length>160||! /^[a-zA-Z0-9._-]+$/.test(slug)) return json({error:"Un slug valide est requis pour cette ressource."},400);
+  params.set("slug",slug);
+ }
+ if(resource==="topscorers"){
+  const stat=(url.searchParams.get("stat")||"goals").toLowerCase();
+  if(!["goals","assists"].includes(stat)) return json({error:"stat doit être goals ou assists."},400);
+  params.set("stat",stat);
+ }
+ const upstreamUrl="https://sportscore.com/api/widget/"+resource+"/?"+params.toString();
  const {response,cached}=await cachedFetch(upstreamUrl,60);
  const data=await response.json();
- return json({provider:"SportScore",sport,fetched_at:now(),cached,attribution_required:true,data},200,{"Cache-Control":"public, max-age=60"});
+ return json({provider:"SportScore",sport,resource,fetched_at:now(),cached,attribution_required:true,data},200,{"Cache-Control":"public, max-age=60"});
 }
 async function sportEvents(url,env){
  const sport=url.searchParams.get("sport")||"",cfg=SE24_SPORTS[sport];
